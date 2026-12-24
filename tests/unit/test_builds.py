@@ -31,7 +31,8 @@ class VersionedRecipeTests(unittest.TestCase):
                 self.assertEqual(build.version, version)
                 self.assertEqual(set(build.originals), set(builds.FILES))
                 self.assertIs(builds.by_desktop_assembly(build.originals[builds.WINDOWS]), build)
-        self.assertIs(builds.by_desktop_assembly('a' * 64), builds.get(builds.FALLBACK))
+        with self.assertRaisesRegex(common.Error, 'Unsupported Desktop assembly'):
+            builds.by_desktop_assembly('a' * 64)
         self.assertEqual(builds.get('2.159.1231.0').originals['msmdsrv.exe'],
                          builds.get('2.159.883.0').originals['msmdsrv.exe'])
         with self.assertRaises(common.Error):
@@ -47,7 +48,7 @@ class VersionedRecipeTests(unittest.TestCase):
                     self.assertIn(version, patches.dialog_serializers.UI_PATCHED_SHA256)
                 if build.token_site:
                     self.assertIs(builds.by_server(build.originals['msmdsrv.exe']).token_site, build.token_site)
-        self.assertIsNone(builds.by_server(builds.get(builds.FALLBACK).originals['msmdsrv.exe']))
+        self.assertIsNone(builds.by_server(builds.get('2.158.1177.0').originals['msmdsrv.exe']))
 
     def test_recipe_entries_cannot_be_modified_by_a_caller(self):
         entry = builds.get('2.159.883.0').installer()
@@ -65,8 +66,6 @@ class VersionedRecipeTests(unittest.TestCase):
                               legacy_html.UI_2159_1231_PATCHED_SHA256, legacy_html.UI_2160_PATCHED_SHA256}), 4)
         with self.assertRaises(common.Error):
             legacy_html.patched_hash('unknown')
-        with self.assertRaisesRegex(common.Error, 'Unsupported 2.159'):
-            legacy_html.patch_ui_2159(b'wrong assembly')
 
     def test_mixed_application_versions_fail_before_any_application_replacement(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -109,17 +108,6 @@ class VersionedRecipeTests(unittest.TestCase):
                         patches.install(prefix, Path('/runtime'), prefix / 'log')
                 self.assertEqual(list((prefix / 'powerbi-linux-originals').iterdir()), [])
                 self.assertEqual(common.digest(app / windows), first[windows])
-
-    def test_supported_app_version_is_independent_of_runtime_default_recipe(self):
-        with tempfile.TemporaryDirectory() as directory:
-            runtime = Path(directory)
-            common.atomic_json(runtime / 'runtime.json', {'sources': {'powerbi': builds.get('2.159.883.0').installer()}})
-            provision.require_recipe({'powerbi_version': '2.158.1177.0', 'recipe_id': 'powerbi-2.158.1177.0'}, runtime)
-            provision.require_recipe({'powerbi_version': '2.160.1151.0', 'recipe_id': 'powerbi-2.160.1151.0'}, runtime)
-            with self.assertRaises(common.Error):
-                provision.require_recipe({'powerbi_version': 'unregistered'}, runtime)
-            with self.assertRaises(common.Error):
-                provision.require_recipe({'powerbi_version': '2.158.1177.0', 'recipe_id': 'foreign'}, runtime)
 
     def test_new_cli_stages_its_winrt_shim_over_an_older_runtime_copy(self):
         with tempfile.TemporaryDirectory() as directory:

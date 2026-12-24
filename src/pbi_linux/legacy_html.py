@@ -137,10 +137,7 @@ _OPTIONS_HOOK = (
 
 def _patch_options_base(source):
     """Keep the existing Options scroll pane inside the visible dialog body."""
-    sha = hashlib.sha256(source).hexdigest()
-    if sha == _UI_BASE_SHA256:
-        return source
-    if sha != _PERMISSIONS_ASSEMBLY_SHA256:
+    if hashlib.sha256(source).hexdigest() != _PERMISSIONS_ASSEMBLY_SHA256:
         raise Error('Unsupported HTML assembly for Options layout patch')
     resource = source[_OPTIONS_OFFSET:_OPTIONS_OFFSET + _OPTIONS_SIZE]
     if (hashlib.sha256(resource).hexdigest() != _OPTIONS_ORIGINAL or
@@ -160,12 +157,7 @@ def _patch_options_base(source):
 
 def _patch_permissions_base(source):
     """Upgrade the verified source-list recipe without altering permission handlers."""
-    sha = hashlib.sha256(source).hexdigest()
-    if sha == _UI_BASE_SHA256:
-        return source
-    if sha == _PERMISSIONS_ASSEMBLY_SHA256:
-        return _patch_options_base(source)
-    if sha != _LIST_PATCHED_SHA256:
+    if hashlib.sha256(source).hexdigest() != _LIST_PATCHED_SHA256:
         raise Error('Unsupported HTML assembly for permissions serializer patch')
     resource = source[_PERMISSIONS_OFFSET:_PERMISSIONS_OFFSET + _PERMISSIONS_SIZE]
     if (hashlib.sha256(resource).hexdigest() != _PERMISSIONS_ORIGINAL or
@@ -186,15 +178,8 @@ def _patch_permissions_base(source):
 
 
 def _patch_source_list_base(source):
-    """Bounded upgrade from the previous supported HTML recipe, also used locally."""
-    sha = hashlib.sha256(source).hexdigest()
-    if sha == _UI_BASE_SHA256:
-        return source
-    if sha == _PERMISSIONS_ASSEMBLY_SHA256:
-        return _patch_options_base(source)
-    if sha == _LIST_PATCHED_SHA256:
-        return _patch_permissions_base(source)
-    if sha != _CREDENTIALS_PATCHED_SHA256:
+    """Apply the source-list fix after the credential fix."""
+    if hashlib.sha256(source).hexdigest() != _CREDENTIALS_PATCHED_SHA256:
         raise Error('Unsupported HTML assembly for data source list patch')
     resource = source[_SOURCES_OFFSET:_SOURCES_OFFSET + _SOURCES_SIZE]
     if (hashlib.sha256(resource).hexdigest() != _SOURCES_ORIGINAL or
@@ -346,39 +331,9 @@ def _patch_sources_scroll(source):
     return output
 
 
-def _complete(source, recipe):
-    sha = hashlib.sha256(source).hexdigest()
-    if sha in (UI_2159_1231_PATCHED_SHA256, UI_2160_PATCHED_SHA256, UI_2160_1233_PATCHED_SHA256,
-               UI_2161_PATCHED_SHA256):
-        return source
-    if sha in options_layout.BASELINES or sha in options_layout.PATCHED.values():
-        return _patch_sources_scroll(options_layout.patch(source))
-    return _patch_sources_scroll(options_layout.patch(recipe(source)))
-
-
 def patch_ui(source):
-    return _complete(source, _patch_ui_base)
-
-
-def patch_ui_2159(source):
-    if hashlib.sha256(source).hexdigest() not in (
-            UI_2159_ORIGINAL_SHA256, _UI_2159_BASE_SHA256, UI_2159_PATCHED_SHA256,
-            UI_2159_1231_ORIGINAL_SHA256, _UI_2159_1231_BASE_SHA256, _UI_2159_1231_OPTIONS_SHA256,
-            UI_2159_1231_PATCHED_SHA256):
-        raise Error('Unsupported 2.159 legacy HTML assembly; no patch produced')
-    return _complete(source, _patch_shifted_ui_base)
-
-
-def patch_options(source):
-    return _complete(source, _patch_options_base)
-
-
-def patch_permissions(source):
-    return _complete(source, _patch_permissions_base)
-
-
-def patch_source_list(source):
-    return _complete(source, _patch_source_list_base)
+    base = _patch_ui_base(source)
+    return _patch_sources_scroll(options_layout.patch(base))
 
 
 def register(prefix, runtime, log):

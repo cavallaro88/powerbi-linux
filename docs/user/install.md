@@ -1,83 +1,53 @@
 # Install Power BI Desktop on Fedora
 
-For the experimental Ubuntu/Debian package, use the [DEB guide](debian-ubuntu.md). For Arch Linux or Omarchy, use the [Arch guide](arch.md).
+Use Fedora 44 x86_64 with a Wayland desktop, a working systemd user session and a Vulkan graphics driver. Allow about 9 GiB for Desktop, plus space for downloads, compatibility components and reports. Wine and Desktop run with your user's file access. Keep backups and try a copy of your project first. [Known issues](known-issues.md)
 
-> [!WARNING]
-> **Beta software.** Read [known issues](known-issues.md), keep complete project backups and try copies of your reports first. Microsoft does not support this community installation.
+For other distributions, follow the [Ubuntu and Debian](debian-ubuntu.md) or [Arch Linux and Omarchy](arch.md) guide.
 
-## Before you start
+## Install the launcher
 
-You need **Fedora 44 x86_64**, a **Wayland** desktop session, a working systemd user session and a **Vulkan-capable graphics driver**. Install your GPU's appropriate Vulkan driver before continuing.
-
-Allow approximately **9 GiB for Power BI**, plus its compatibility components, downloads and your reports. Maintenance needs room for downloads, extraction and derived cache, but does not clone the complete installation. Wine can access files available to your user; it is not a sandbox.
-
-## Release availability
-
-**RPM 0.1.0-21 is the current published beta** and enables automatic downloads. `pbi-linux setup` selects Power BI Desktop **2.160.1233.0** and runtime **0.1.8-beta.1**. The [runtime release](https://github.com/cavallaro88/powerbi-linux/releases/tag/runtime-v0.1.8-beta.1) includes corresponding sources and test results. The [Ubuntu/Debian DEB](debian-ubuntu.md) provides the same guided setup.
-
-Earlier published previews (RPM 12–13) need explicit local inputs, and their runtime releases contain source recipes, not compiled packages. Installing such an RPM alone does not install Power BI Desktop.
-
-The manual route remains available: see the [developer installation contract](../reference/installation-lifecycle.md#manual-setup) and [build instructions](../development/build.md). A source-recipe archive cannot be used as a runtime package.
-
-## 1. Install the project tools
-
-Download the binary `.noarch.rpm` from [Releases](https://github.com/cavallaro88/powerbi-linux/releases/tag/v0.1.0-21). The `.src.rpm` is for developers. Open a terminal in the download folder and run, replacing the filename with the package you downloaded:
+Download the binary `.noarch.rpm` from the [0.1.0-21 beta release](https://github.com/cavallaro88/powerbi-linux/releases/tag/v0.1.0-21). From your download directory, run:
 
 ```bash
 sudo dnf install ./powerbi-linux-0.1.0-21.fc44.noarch.rpm
 ```
 
-DNF installs the Linux dependencies. The project tools install Power BI separately for your user.
+DNF installs the Linux launcher and its system dependencies. Run the remaining commands as your normal user.
 
-## 2. Set up or update your installation
-
-**Already using Power BI Linux?** Close Desktop and back up your reports. After installing the RPM above, run the following commands as your normal user.
-
-```bash
-pbi-linux update
-pbi-linux doctor
-```
-
-Update applies the new runtime and compatibility fixes to your existing Desktop version. If you deliberately want to replace a locally built runtime, use `pbi-linux update --published`. See the [update guide](updates.md).
-
-**First installation?** Run guided setup as your normal user.
+## Install and open Desktop
 
 ```bash
 pbi-linux setup
-```
-
-It shows the selected versions, asks you to accept the terms, then downloads and verifies the published runtime, Microsoft's Power BI installer, WebView2 and .NET, and installs everything. For unattended use after reviewing the terms, use `pbi-linux setup --accept-license`.
-
-**You do not need to choose a runtime, WebView2 or .NET.** The runtime lets the Windows application run on Linux; WebView2 is Microsoft's embedded browser used by Desktop. Setup selects the tested versions and installs them privately.
-
-### Already downloaded Power BI?
-
-Microsoft's [official Power BI Desktop download page](https://www.microsoft.com/pt-br/download/details.aspx?id=58494) provides **`PBIDesktopSetup_x64.exe`**. To reuse that file with the guided release, run:
-
-```bash
-pbi-linux setup --installer '/path/to/PBIDesktopSetup_x64.exe'
-```
-
-**Use an installer that matches an exact registered recipe.** The source tree targets **2.160.1233.0** and also accepts **2.160.1151.0**, **2.159.1231.0**, **2.159.883.0** and **2.158.1177.0** as local inputs. Setup checks the installer before provisioning. [Installer and recipe checks](../reference/powerbi-2.160.1233-assessment.json) · [Local input requirements](../reference/installation-lifecycle.md#required-inputs)
-
-## 3. Open your reports
-
-After setup succeeds, open **Power BI Desktop (Wine)** from the application menu. For a report, use the file manager's **Open With** menu, or:
-
-```bash
 pbi-linux open
-pbi-linux open '/path/to/report.pbix'
-pbi-linux doctor
 ```
 
-PBIX, PBIP and PBIR are supported file types. Default file associations are optional: add `--make-default` during setup if you want to change them. Preferences and credentials persist between launches.
+Setup asks you to accept the terms, then downloads Desktop **2.160.1233.0**, Wine runtime **0.1.8-beta.1**, .NET and WebView2. Some installers run quietly for several minutes. If setup is interrupted, repeat it with the same inputs to resume.
 
-## Recovery and removal
+You can also open **Power BI Desktop (Wine)** from the application menu or select **Open With** on a PBIX, PBIP or PBIR file. To make the launcher your default for these files, add `--make-default` during setup.
 
-Close all Power BI windows before maintenance. Repeating an interrupted setup with the same inputs resumes completed stages. `pbi-linux repair` and `pbi-linux update` modify the existing prefix in place: no temporary full-prefix copy, retained snapshot or automatic rollback is provided. Back up important files yourself. Failure can leave a partially modified installation requiring repair or reinstallation. Updating the RPM alone does not upgrade Power BI Desktop.
+## Choose a Desktop version
 
-`pbi-linux update` activates the published runtime. To use a local archive instead, pass `--runtime` together with `--runtime-sha256`.
+The source checkout adds commands to list versions and change the active installation. With the package dependencies installed, run the following **from the root of the checkout**:
 
-`pbi-linux uninstall` removes desktop integration and preserves managed data. `pbi-linux uninstall --purge` deletes managed installations, caches and settings, including reports saved inside those directories. Remove the RPM separately through DNF.
+```bash
+export PATH="$PWD/packaging:$PATH"
+pbi-linux versions
+```
 
-Start with [troubleshooting](troubleshooting.md) when something fails. See [update policy](updates.md) or the [installation lifecycle](../reference/installation-lifecycle.md) for more detail.
+Use this terminal to run the checkout launcher, including `pbi-linux open` to launch reports. If you have an installation from an earlier release, follow the [clean reinstall steps](updates.md#switch-versions-or-start-fresh) before opening Desktop with this launcher.
+
+The list shows the active Desktop, the default download and the versions that need a local Microsoft x64 installer. Only one Desktop is active per installation. The source checkout also accepts **2.161.732.0** with a local installer. The published 0.1.0-21 RPM and DEB default to **2.160.1233.0**.
+
+For a first installation of a listed version, point the launcher to the original installer you downloaded from Microsoft:
+
+```bash
+pbi-linux install 2.161.732.0 --installer ~/Downloads/PBIDesktopSetup_x64.exe
+```
+
+The launcher checks that the file matches the requested version. You can omit the version number to let the launcher recognize the file automatically. An unlisted installer needs support in a newer launcher. If Desktop is already installed, follow [Switch versions or start fresh](updates.md#switch-versions-or-start-fresh).
+
+The published launcher accepts `pbi-linux setup --installer FILE` for the versions supported by that release. `pbi-linux --version` displays the Linux launcher's own version. With release 0.1.0-21, the installed Desktop version appears under `components.powerbi` in `pbi-linux doctor --json`.
+
+## More installation options
+
+Run `pbi-linux install --help` in the checkout, or `pbi-linux setup --help` with the published 0.1.0-21 launcher, for offline installers and unattended license acceptance. For custom runtimes, local archives and their verification, see the [manual setup guide](../reference/installation-lifecycle.md#manual-setup). For launcher packages built from source, see [Build](../development/build.md).

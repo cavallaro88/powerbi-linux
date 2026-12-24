@@ -72,24 +72,14 @@ def load(paths):
 
 
 def _load(paths):
-    saved = read_json(paths.settings) if paths.settings.exists() else {}
-    if not isinstance(saved, dict):
-        raise Error('Settings must contain a JSON object')
-    saved = dict(saved)
-    # Release 1 wrote these bundled limits without an explicit resource opt-in.
-    # Only migrate an exact legacy preset; preserve custom values and every
-    # explicit schema-2 selection, including a newly selected normal/large.
-    if 'resource_schema' not in saved:
-        profile = saved.get('memory_profile', 'normal')
-        pair = ('10G', '4G') if profile == 'large' else ('6G', '2G')
-        if (profile in ('normal', 'large')
-                and saved.get('memory_max', pair[0]) == pair[0]
-                and saved.get('swap_max', pair[1]) == pair[1]
-                and saved.get('webview_heap_mb', 512) == 512
-                and not any(k in saved for k in ('cpu_quota', 'browser_mode', 'renderer_process_limit'))):
-            for key in ('memory_profile', 'memory_max', 'swap_max', 'webview_heap_mb'):
-                saved.pop(key, None)
-    return validate({**DEFAULTS, **saved, 'resource_schema': 2})
+    if not paths.settings.exists():
+        return dict(DEFAULTS)
+    saved = read_json(paths.settings)
+    if not isinstance(saved, dict) or saved.get('resource_schema') != DEFAULTS['resource_schema']:
+        raise Error('Unknown settings format')
+    if not DEFAULTS.keys() <= saved.keys():
+        raise Error('Incomplete settings')
+    return validate(saved)
 
 
 def preset(name):

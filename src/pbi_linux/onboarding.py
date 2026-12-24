@@ -6,7 +6,7 @@ import re
 import sys
 from urllib.parse import urlsplit
 
-from . import assets, builds, provision, platforms
+from . import assets, builds, provision
 from .common import ChecksumError, Error, check_digest, read_json, digest
 
 DOWNLOAD_PAGE = 'https://www.microsoft.com/pt-br/download/details.aspx?id=58494'
@@ -17,10 +17,30 @@ def release(root):
     manifest = read_json(root / 'packaging/setup.json')
     lock = read_json(root / 'runtime/sources.lock.json')
     if manifest.get('schema') != 1 or manifest.get('powerbi', {}).get('version') != lock['powerbi']['version']:
-        raise Error('Setup metadata and Power BI recipe differ; install matching project packages')
+        raise Error('The launcher and Desktop version list disagree. Reinstall the launcher package.')
     if manifest['powerbi'].get('sha256') != lock['powerbi']['sha256']:
         raise Error('Setup metadata and Power BI checksum differ')
     return manifest, lock
+
+
+def show_versions(paths):
+    manifest, _ = release(provision.resource_root())
+    installed = 'none'
+    if paths.active.exists():
+        try:
+            record = provision.active(paths)
+            installed = record['powerbi_version']
+        except (Error, OSError):
+            installed = 'unknown (run pbi-linux reinstall for a clean installation)'
+
+    print('Installed Power BI Desktop:', installed)
+    print('Supported versions (newest first):')
+    for version in reversed(builds.BUILDS):
+        method = 'your Microsoft installer'
+        if version == manifest['powerbi']['version']:
+            method = 'default download' if manifest.get('status') == 'ready' else 'default, local files required'
+        print('  ' + version + '  ' + method)
+    print('Other versions are unsupported by this launcher.')
 
 
 def validate_download(component, *, microsoft=False):
@@ -51,57 +71,45 @@ def validate_runtime_download(component):
 def prepare(paths, args):
     """No Wine processes or active-profile changes occur in this front end."""
     args = Namespace(**vars(args))
-    if paths.active.exists():
-        raise Error('Power BI is already installed. Use pbi-linux open, repair or update; setup does not upgrade Desktop')
+    if args.command != 'reinstall' and paths.active.exists():
+        raise Error('Power BI is already installed. Use pbi-linux open to launch it or pbi-linux reinstall for a clean install.')
     if bool(args.runtime) != bool(args.runtime_sha256):
         raise Error('Supply --runtime and --runtime-sha256 together, or omit both for the release download')
     manifest, lock = release(provision.resource_root())
+    requested = args.desktop_version
+    if requested and requested not in builds.BUILDS:
+        raise Error('Unsupported Desktop version ' + requested + '. Run pbi-linux versions.')
+    if requested and requested != lock['powerbi']['version'] and not args.installer:
+        raise Error('Version ' + requested + ' requires your Microsoft installer. Add --installer FILE.')
     if args.installer:
         try:
             lock['powerbi'] = builds.by_installer(digest(Path(args.installer).expanduser()), lock['powerbi'])
         except Error as exc:
             raise Error('Unsupported Power BI installer: expected version ' + lock['powerbi']['version'] +
-                        ' or another exact guarded recipe. The current Microsoft download may be newer. ' +
-                        'Download page: ' + DOWNLOAD_PAGE + '. Guide: ' + GUIDE) from exc
+                        ' or another supported version. Run pbi-linux versions to see your choices.') from exc
     args.powerbi_version = lock['powerbi']['version']
-    automatic = not args.runtime or not args.installer
-    print('Power BI Linux — beta setup', flush=True)
-    print('Targets: ' + platforms.TARGETS + '; Vulkan graphics and a systemd user session required.', flush=True)
-    print('Power BI Desktop ' + lock['powerbi']['version'] + '; WebView2 ' + lock['webview2']['runtime_version'], flush=True)
-    if automatic:
-        if not args.runtime and manifest.get('status') != 'ready':
-            raise Error('Automatic setup is not available in this release: ' +
-                        manifest.get('reason', 'validated release downloads are pending') +
-                        '. Local setup requires --runtime and --runtime-sha256; --installer is optional. Guide: ' + GUIDE)
-        if not args.runtime:
-            validate_runtime_download(manifest.get('runtime'))
-        if not args.installer:
-            validate_download(manifest.get('powerbi'), microsoft=True)
+    if requested and requested != args.powerbi_version:
+        raise Error('This installer is for Desktop ' + args.powerbi_version + '. You requested ' + requested + '.')
+    if not args.runtime:
+        if manifest.get('status') != 'ready':
+            raise Error('The runtime download is unavailable: ' + manifest.get('reason', 'release pending') +
+                        '. For a local runtime, supply --runtime and --runtime-sha256.')
+        validate_runtime_download(manifest.get('runtime'))
+    if not args.installer:
+        validate_download(manifest.get('powerbi'), microsoft=True)
     # Reject incorrect local files before network activity or user-profile changes.
     if args.runtime:
         check_digest(Path(args.runtime).expanduser(), args.runtime_sha256)
-    if args.installer:
-        try:
-            check_digest(Path(args.installer).expanduser(), lock['powerbi']['sha256'])
-        except Error as exc:
-            raise Error('Unsupported Power BI installer: expected version ' + lock['powerbi']['version'] +
-                        ' with the release SHA-256. The current Microsoft download may be newer. ' +
-                        'Download page: ' + DOWNLOAD_PAGE + '. Guide: ' + GUIDE) from exc
     for option, name in (('webview_runtime', 'webview2'), ('dotnet_installer', 'dotnet48'),
                          ('dotnet40_installer', 'dotnet40')):
         value = getattr(args, option)
         if value:
             check_digest(Path(value).expanduser(), lock[name]['sha256'])
             setattr(args, option, str(Path(value).expanduser().resolve()))
-    print('Setup prepares a dedicated installation (about 9 GiB, plus runtime, downloads and reports).', flush=True)
-    print('Allow several minutes for setup, plus download time; slower machines may take longer.', flush=True)
-    print('The .NET and Power BI installers can run for minutes without terminal output. '
-          'Silence does not by itself mean setup has frozen; wait for completion or an explicit error.', flush=True)
-    if automatic:
-        print('Downloads: ' + ', '.join(name for name, needed in (
-            ('project Wine/DXVK runtime from the pinned release', not args.runtime),
-            ('Power BI installer from Microsoft', not args.installer)) if needed), flush=True)
-    print('Additional prerequisites are downloaded from the pinned sources as needed: WebView2, .NET, Wine Gecko and fonts.', flush=True)
+    print('Installing Power BI Desktop ' + args.powerbi_version +
+          '. Allow about 9 GiB plus space for downloads and reports.', flush=True)
+    print('The Microsoft installers can run for several minutes without terminal output. '
+          'Keep this window open until installation finishes.', flush=True)
     if not args.accept_license:
         print('Read the Microsoft installer terms and project licensing notes before continuing:\n' +
               'https://github.com/cavallaro88/powerbi-linux/blob/main/docs/reference/legal.md', flush=True)
@@ -162,15 +170,12 @@ def locally_built(version):
     return bool(match) and 'local' in match.group(1).split('.')
 
 
-def keep_installed_runtime(paths, item):
+def keep_installed_runtime(installed, item):
     """Refuse to replace a newer or locally built runtime with the published one unasked."""
-    if not paths.active.is_file():
-        return  # Maintenance reports the missing installation.
-    installed = read_json(paths.active)
-    if installed.get('runtime_sha256') == item['sha256']:
+    if installed['runtime_sha256'] == item['sha256']:
         return
     try:
-        version = read_json(Path(installed.get('runtime', '')) / 'runtime.json').get('version')
+        version = read_json(Path(installed['runtime']) / 'runtime.json').get('version')
     except Error:
         version = None
     current, offered = runtime_order(version), runtime_order(item['version'])
@@ -187,6 +192,7 @@ def update_inputs(paths, args):
     """Resolve the published runtime for an update, or verify an explicit archive."""
     if bool(args.runtime) != bool(args.runtime_sha256):
         raise Error('Supply --runtime and --runtime-sha256 together, or omit both for the published runtime')
+    installed = provision.active(paths) if paths.active.exists() else None
     if args.runtime:
         if args.published:
             raise Error('Supply --published or an archive with --runtime, not both')
@@ -200,8 +206,8 @@ def update_inputs(paths, args):
                     manifest.get('reason', 'validated release downloads are pending') +
                     '. Supply --runtime and --runtime-sha256. Guide: ' + GUIDE)
     validate_runtime_download(item)
-    if not args.published:
-        keep_installed_runtime(paths, item)
+    if installed and not args.published:
+        keep_installed_runtime(installed, item)
     print('Downloading project runtime ' + item['version'] + '...', flush=True)
     args.runtime = str(assets.download(item['url'], item['sha256'], paths.cache / 'downloads'))
     args.runtime_sha256 = item['sha256']

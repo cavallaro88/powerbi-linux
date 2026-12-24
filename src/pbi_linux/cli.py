@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from . import __version__, assets, autorecovery, builds, dialog_serializers, options_show, launch, provision, desktop, resources, legacy_html, signin, connectors, patches, text_pickers, tooltips, onboarding, platforms
+from . import __version__, assets, autorecovery, builds, dialog_serializers, options_show, launch, provision, resources, legacy_html, signin, connectors, patches, text_pickers, tooltips, onboarding, platforms
 from .common import Error, Paths, busy, read_json, check_digest, checksum, atomic_json, digest
 
 
@@ -19,7 +19,7 @@ def doctor(paths):
     add('distribution', *platforms.status())
     add('maintenance', not paths.maintenance.exists(),
         'No incomplete maintenance' if not paths.maintenance.exists() else
-        'In-place maintenance did not finish; run repair or repeat update. No automatic rollback is available')
+        'Maintenance did not finish. Run pbi-linux repair or pbi-linux reinstall.')
     add('architecture', os.uname().machine == 'x86_64', os.uname().machine)
     display = os.environ.get('WAYLAND_DISPLAY', '')
     socket = Path(display) if display.startswith('/') else Path(os.environ.get('XDG_RUNTIME_DIR', '/nonexistent'))/display
@@ -37,14 +37,13 @@ def doctor(paths):
     except (OSError, subprocess.SubprocessError):
         bus = False  # No systemctl, or a user manager that does not answer.
     add('user-service-manager', bus, 'A working systemd user session is required')
-    add('installation', paths.active.exists(), 'Run setup to create a managed installation')
+    add('installation', paths.active.exists(), 'Desktop installation found' if paths.active.exists() else 'Run pbi-linux install')
     if paths.active.exists():
         try:
             installed = provision.active(paths)
             manifest = assets.verify_runtime(installed['runtime'])
             components = {'runtime': manifest.get('version', 'unknown'),
-                          'powerbi': provision.desktop_version(installed, installed['runtime'])}
-            provision.require_recipe(installed, installed['runtime'])
+                          'powerbi': installed['powerbi_version']}
             build = builds.get(components['powerbi'])
             for name in ('wine','dxvk'):
                 components[name] = manifest.get('sources',{}).get(name,{})
@@ -153,7 +152,7 @@ def doctor(paths):
             except (Error, OSError, ValueError) as exc:
                 add('text-pickers', False, str(exc))
                 add('tooltips', False, str(exc))
-        except (Error, OSError, KeyError) as exc:
+        except (Error, OSError, KeyError, AttributeError, TypeError, ValueError) as exc:
             add('integrity', False, str(exc))
     return {'schema':1, 'version':__version__, 'ok':all(c['ok'] for c in checks), 'checks':checks, 'components':components,
             'limitations':['Cloud publishing, real-server TLS and untested connector operations are not certified',
@@ -163,18 +162,23 @@ def doctor(paths):
 
 def parser():
     p = argparse.ArgumentParser(prog='pbi-linux', description='Community Power BI compatibility tools for Linux')
-    p.add_argument('--version', action='version', version=__version__)
-    sub = p.add_subparsers(dest='command', required=True)
-    setup = sub.add_parser('setup', help='Guide installation using validated release downloads or local files')
-    for name in ('installer','runtime','runtime-sha256'):
-        setup.add_argument('--'+name, type=checksum if name == 'runtime-sha256' else None, help={'installer':'Optional official Power BI x64 EXE matching the validated version',
-                           'runtime':'Optional local project runtime archive (requires --runtime-sha256)',
-                           'runtime-sha256':'SHA-256 of the supplied runtime archive'}[name])
-    setup.add_argument('--webview-runtime',help='Optional offline fixed-version CAB matching the release lock')
-    setup.add_argument('--dotnet-installer')
-    setup.add_argument('--dotnet40-installer')
-    setup.add_argument('--accept-license', action='store_true')
-    setup.add_argument('--make-default', action='store_true')
+    p.add_argument('--version', action='version', version=__version__, help='Show the launcher version and exit')
+    sub = p.add_subparsers(dest='command', metavar='COMMAND', required=True)
+    sub.add_parser('versions', help='List supported Power BI Desktop versions and show the installed one')
+    install = sub.add_parser('install', help='Install Power BI Desktop for this user')
+    reinstall = sub.add_parser('reinstall', help='Erase this user’s Power BI installation and install a fresh copy')
+    reinstall.add_argument('--yes', action='store_true', help='Confirm deletion of the installation and settings')
+    for command in (install, reinstall):
+        command.add_argument('desktop_version', nargs='?', metavar='VERSION', help='Desktop version from pbi-linux versions')
+        command.add_argument('--installer', metavar='FILE', help='Use your Microsoft installer for a listed Desktop version')
+        command.add_argument('--accept-license', action='store_true', help='Accept the installation terms without a prompt')
+        command.add_argument('--make-default', action='store_true', help='Open report files with Power BI by default')
+        offline = command.add_argument_group('custom runtime and offline files')
+        offline.add_argument('--runtime', help='Local runtime archive (requires --runtime-sha256)')
+        offline.add_argument('--runtime-sha256', type=checksum, help='SHA-256 of the supplied runtime archive')
+        offline.add_argument('--webview-runtime', help='Local WebView2 CAB for this release')
+        offline.add_argument('--dotnet-installer')
+        offline.add_argument('--dotnet40-installer')
     opening = sub.add_parser('open', help='Open a report or an empty Desktop window')
     opening.add_argument('file', nargs='?')
     opening.add_argument('--diagnostics', action='store_true', help='Opt in to local CDP for a disposable developer test session; any local program can then control Desktop')
@@ -183,7 +187,7 @@ def parser():
     stopping.add_argument('--desktop', action='store_true', help=argparse.SUPPRESS)
     diagnosis = sub.add_parser('doctor', help='Check prerequisites and installation integrity')
     diagnosis.add_argument('--json', action='store_true')
-    sub.add_parser('repair', help='Repair the existing installation in place, without snapshots or rollback')
+    sub.add_parser('repair', help='Reapply fixes to the installed Desktop')
     connector = sub.add_parser('connector', help='Install or inspect optional original database providers')
     connector.add_argument('operation', choices=('status', 'install'))
     connector.add_argument('name', choices=('mysql',))
@@ -203,15 +207,14 @@ def parser():
     profile.add_argument('--webview-heap',dest='webview_heap_mb',type=option_type(resources.heap_limit),help='V8 old-space cap: auto (default) or 128–8192 MiB')
     profile.add_argument('--renderer-process-limit',type=option_type(resources.renderer_limit),help='auto (default) or 1–128 renderer processes')
     profile.add_argument('--browser-mode',choices=('standard','economy'),help='standard (default) or opt-in economy browser flags')
-    update = sub.add_parser('update', help='Update the runtime in place, without snapshots or rollback')
+    update = sub.add_parser('update', help='Update Linux support for the installed Desktop version')
     update.add_argument('--runtime', help='Runtime archive (defaults to the published release)')
     update.add_argument('--runtime-sha256', type=checksum, help='SHA-256 of the runtime archive (required with --runtime)')
     update.add_argument('--published', action='store_true',
                         help='Install the published runtime even over a newer or locally built one')
-    sub.add_parser('rollback', help='Unavailable: snapshots and rollback are no longer provided')
-    uninstall = sub.add_parser('uninstall', help='Remove per-user desktop integration; preserve data by default')
-    uninstall.add_argument('--purge', action='store_true', help='Delete managed prefixes, runtime, cache, settings and logs')
-    session = sub.add_parser('_session', help='Internal session service')
+    uninstall = sub.add_parser('uninstall', help='Remove Power BI Desktop and its settings for this user')
+    uninstall.add_argument('--yes', action='store_true', help='Confirm deletion without a prompt')
+    session = sub.add_parser('_session')
     session.add_argument('--diagnostics', action='store_true')
     return p
 
@@ -220,7 +223,9 @@ def main(argv=None):
     args = parser().parse_args(argv)
     try:
         paths = Paths()
-        if args.command == 'setup':
+        if args.command == 'versions':
+            onboarding.show_versions(paths)
+        elif args.command in ('install', 'reinstall'):
             provision.setup(paths, onboarding.prepare(paths, args))
         elif args.command == 'open':
             if args.diagnostics:
@@ -270,37 +275,19 @@ def main(argv=None):
                     config['memory_profile']='custom'
                 atomic_json(paths.settings,resources.validate(config))
             print('Resource profile '+config['memory_profile']+' selected. Close all Power BI windows and reopen to apply it.')
-        elif args.command == 'rollback':
-            provision.rollback(paths)
         elif args.command == 'uninstall':
             with paths.lock():
                 provision.idle(paths)
-                desktop.remove(paths)
-                if args.purge:
-                    # State holds logs and a failed-maintenance marker that would
-                    # otherwise block the next installation's first launch.
-                    for directory in (paths.data, paths.cache, paths.config, paths.state):
-                        if directory.is_symlink():
-                            raise Error('Refusing to purge a symlinked managed directory')
-                        if directory == paths.state and paths.session.is_relative_to(directory):
-                            # Without XDG_RUNTIME_DIR the held locks live here; keep them.
-                            for item in directory.iterdir() if directory.exists() else ():
-                                if paths.session.is_relative_to(item):
-                                    continue
-                                if item.is_dir() and not item.is_symlink():
-                                    shutil.rmtree(item)
-                                else:
-                                    item.unlink()
-                        elif directory.exists():
-                            shutil.rmtree(directory)
-            print('Desktop integration removed.' + (' Managed data deleted.' if args.purge else ' Managed data preserved.'))
+                provision.confirm_removal('uninstall', args.yes)
+                provision.clear_installation(paths)
+            print('Power BI Desktop was uninstalled for this user.')
         elif args.command == '_session':
             launch.broker(paths, diagnostics=args.diagnostics)
     except KeyboardInterrupt:
-        if args.command == 'setup':
-            message = 'Setup interrupted. Run setup again with the same inputs to resume completed stages.'
+        if args.command in ('install', 'reinstall'):
+            message = 'Installation interrupted. Run pbi-linux install again with the same inputs to resume completed stages.'
         elif args.command in ('repair', 'update'):
-            message = 'In-place maintenance interrupted. Run repair or repeat update; no automatic rollback is available.'
+            message = 'Maintenance interrupted. Run pbi-linux repair or pbi-linux reinstall.'
         else:
             message = 'Operation interrupted.'
         print('pbi-linux: ' + message, file=sys.stderr)

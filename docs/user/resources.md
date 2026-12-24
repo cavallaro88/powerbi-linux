@@ -50,12 +50,9 @@ Select with `pbi-linux profile normal` or `pbi-linux profile large`. A preset
 replaces all resource settings; options in the same command then override that
 preset. `pbi-linux profile unlimited` clears caps and economy settings together.
 
-Release 1 wrote normal/large presets automatically. Exact legacy presets are
-interpreted as unlimited after upgrading; reading does not rewrite settings.
-Custom legacy values are retained. New explicit choices carry
-`resource_schema: 2` and are preserved on later launches.
+A clean reinstall starts with the default settings. Save any custom limits you
+want and reapply them afterwards. If the launcher reports an unknown settings
+format, reset it with `pbi-linux profile unlimited`.
 
-Earlier synthetic refresh/Save/two-hour evidence used bounded profiles. It
-remains evidence for those settings. The new default needs a separate native
-workload check. The improvement reported after removing cgroup limits
-motivated this change; it does not isolate V8 garbage collection as the cause.
+Earlier synthetic refresh, save and two-hour tests used bounded profiles. See
+the [runtime test guide](../development/runtime-testing.md) for the test scope.

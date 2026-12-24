@@ -18,7 +18,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src'))
 from pbi_linux import desktop
 from pbi_linux.common import Paths, Error, atomic_json, digest, read_json
-from pbi_linux.launch import UNIT
+from pbi_linux.launch import session_unit
 from pbi_linux.provision import active
 
 
@@ -37,6 +37,7 @@ def main():
     if any(not f.is_file() or f.suffix.lower() not in ('.pbix','.pbip','.pbir') for f in documents):
         parser.error('Supply existing synthetic PBIX/PBIP/PBIR files')
     paths=Paths();installed=active(paths)
+    unit = session_unit(paths.data)
     args.output.mkdir(parents=True,exist_ok=False)
     result={'runtime_sha256':installed['runtime_sha256'],'diagnostic_mode':False,'documents':[]}
     prefix,runtime=Path(installed['prefix']),Path(installed['runtime'])
@@ -55,7 +56,7 @@ def main():
         root=prefix/'drive_c/users'
         return sorted(root.glob('*/AppData/Local/Microsoft/Power BI Desktop/AnalysisServicesWorkspaces/*/Data/msmdsrv.port.txt'),key=lambda f:f.stat().st_mtime)
     try:
-        if run(['systemctl','--user','is-active','--quiet',UNIT]).returncode==0:
+        if run(['systemctl','--user','is-active','--quiet',unit]).returncode==0:
             raise Error('Close the existing session before this developer test')
         if args.make_default:
             desktop.integrate(paths,make_default=True)
@@ -122,7 +123,7 @@ def main():
             previous_processes=current_processes
             result['documents'].append({'extension':document.suffix.lower(),'mime':mime,'dax_total':300,'native_windows_respond':True})
             atomic_json(args.output/'progress.json',result)
-        group=run(['systemctl','--user','show',UNIT,'-p','ControlGroup','--value']).stdout.strip()
+        group=run(['systemctl','--user','show',unit,'-p','ControlGroup','--value']).stdout.strip()
         if not group or group=='/':raise Error('Managed session exited unexpectedly')
         cgroup=Path('/sys/fs/cgroup')/group.lstrip('/')
         result['memory_peak_bytes']=int((cgroup/'memory.peak').read_text())
@@ -148,7 +149,7 @@ def main():
     finally:
         if owned:
             try:
-                run(['systemctl','--user','stop',UNIT],timeout=35)
+                run(['systemctl','--user','stop',unit],timeout=35)
             except subprocess.TimeoutExpired:
                 result['teardown_error']='Service stop exceeded its deadline'
         result['elapsed_seconds']=round(time.time()-started,2)

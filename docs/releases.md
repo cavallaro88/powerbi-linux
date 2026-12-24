@@ -6,6 +6,8 @@ Fresh installations use Desktop 2.160.1233.0. Existing profiles keep their Deskt
 All entries are **prereleases**, with dated, version-specific changelogs.
 Access follows the GitHub repository visibility. No stable release is certified.
 
+The [0.1.0-22 candidate](releases/v0.1.0-22.md) introduces version selection and requires a clean reinstall when upgrading from earlier releases.
+
 ## Historical local candidates
 
 Local candidates are prepared in the source tree and have not been published as

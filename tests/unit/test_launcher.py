@@ -45,10 +45,6 @@ class EnvironmentErrorTests(unittest.TestCase):
         self.assertIn('XDG directories must be absolute', result.stderr)
         self.assertNotIn('Traceback', result.stderr)
 
-    def test_the_session_unit_follows_the_data_directory(self):
-        with patch.dict('os.environ', {'XDG_DATA_HOME': '/tmp/pbi-unit-test'}):
-            self.assertEqual(launch.UNIT, launch.session_unit(common.Paths().data))
-
 
 class DesktopErrorTests(unittest.TestCase):
     def test_desktop_errors_are_plain_text(self):

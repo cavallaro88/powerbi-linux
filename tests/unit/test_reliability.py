@@ -77,7 +77,7 @@ class ReliabilityTests(unittest.TestCase):
         runtime = provision.install_runtime(self.paths, archive, checksum)
         prefix = self.paths.data / 'profiles/fixture'
         prefix.mkdir(parents=True)
-        common.atomic_json(self.paths.active, {'schema': 1, 'prefix': str(prefix), 'runtime': str(runtime),
+        common.atomic_json(self.paths.active, {'schema': 2, 'prefix': str(prefix), 'runtime': str(runtime),
                                                'patches': {}, 'runtime_sha256': checksum,
                                                'powerbi_version': '2.160.1233.0'})
         # No Desktop files exist in the fixture prefix, so reading the assembly raises.
@@ -95,7 +95,7 @@ class ReliabilityTests(unittest.TestCase):
         (runtime / 'bin/wineserver').write_bytes(b'damaged')
         prefix = self.paths.data / 'profiles/fixture'
         prefix.mkdir(parents=True)
-        common.atomic_json(self.paths.active, {'schema': 1, 'prefix': str(prefix), 'runtime': str(runtime),
+        common.atomic_json(self.paths.active, {'schema': 2, 'prefix': str(prefix), 'runtime': str(runtime),
                                                'patches': {}, 'runtime_sha256': checksum,
                                                'powerbi_version': '2.160.1233.0'})
         with patch.object(provision, 'idle'), patch.object(provision, 'configure') as configure:
@@ -109,7 +109,7 @@ class ReliabilityTests(unittest.TestCase):
         runtime = provision.install_runtime(self.paths, archive, checksum)
         prefix = self.paths.data / 'profiles/fixture'
         prefix.mkdir(parents=True)
-        common.atomic_json(self.paths.active, {'schema': 1, 'prefix': str(prefix), 'runtime': str(runtime),
+        common.atomic_json(self.paths.active, {'schema': 2, 'prefix': str(prefix), 'runtime': str(runtime),
                                                'patches': {}, 'runtime_sha256': checksum,
                                                'powerbi_version': '2.160.1233.0'})
         failure = subprocess.CalledProcessError(1, 'update-desktop-database')
@@ -142,11 +142,46 @@ class ReliabilityTests(unittest.TestCase):
                 launch.stop(self.paths)
         self.assertEqual(attempts, [5])
 
+    def test_clean_reinstall_replaces_managed_data_and_preserves_downloads_and_outside_files(self):
+        common.atomic_json(self.paths.active, {'schema': 1})
+        profile = self.paths.data / 'profiles/old'
+        profile.mkdir(parents=True)
+        (profile / 'inside.pbix').write_bytes(b'old')
+        downloads = self.paths.cache / 'downloads'
+        downloads.mkdir()
+        installer = downloads / 'fixture'
+        installer.write_bytes(b'installer')
+        outside = self.root / 'report.pbix'
+        outside.write_bytes(b'report')
+        (self.paths.state / 'old.log').touch()
+        args = cli.parser().parse_args(['reinstall', '--installer', str(installer), '--yes'])
+        with patch.object(desktop, 'remove'), patch('sys.stdout', new_callable=io.StringIO):
+            provision.clean_for_reinstall(self.paths, args)
+        self.assertFalse(profile.exists())
+        self.assertFalse(self.paths.active.exists())
+        self.assertFalse((self.paths.state / 'old.log').exists())
+        self.assertEqual(installer.read_bytes(), b'installer')
+        self.assertEqual(outside.read_bytes(), b'report')
+
+    def test_reinstall_cancel_and_installer_inside_profile_leave_old_installation_intact(self):
+        common.atomic_json(self.paths.active, {'schema': 1})
+        args = cli.parser().parse_args(['reinstall'])
+        with patch.object(desktop, 'remove') as remove, patch.object(sys.stdin, 'isatty', return_value=True), \
+             patch('builtins.input', return_value='no'), patch('sys.stdout', new_callable=io.StringIO):
+            with self.assertRaisesRegex(common.Error, 'Canceled'):
+                provision.clean_for_reinstall(self.paths, args)
+            args.installer = self.paths.data / 'profiles/installer.exe'
+            args.yes = True
+            with self.assertRaisesRegex(common.Error, 'Copy the installer'):
+                provision.clean_for_reinstall(self.paths, args)
+            remove.assert_not_called()
+        self.assertEqual(common.read_json(self.paths.active), {'schema': 1})
+
     def test_purge_also_removes_logs_and_a_stale_maintenance_marker(self):
         common.atomic_json(self.paths.maintenance, {'status': 'failed'})
         with patch.object(provision, 'idle'), patch.object(desktop, 'remove'), \
              patch('sys.stdout', new_callable=io.StringIO):
-            self.assertEqual(cli.main(['uninstall', '--purge']), 0)
+            self.assertEqual(cli.main(['uninstall', '--yes']), 0)
         for directory in (self.paths.data, self.paths.cache, self.paths.config, self.paths.state):
             self.assertFalse(directory.exists(), directory)
 
@@ -157,7 +192,7 @@ class ReliabilityTests(unittest.TestCase):
         (paths.state / 'session.log').write_text('log')
         with patch.object(cli, 'Paths', return_value=paths), patch.object(provision, 'idle'), \
              patch.object(desktop, 'remove'), patch('sys.stdout', new_callable=io.StringIO):
-            self.assertEqual(cli.main(['uninstall', '--purge']), 0)
+            self.assertEqual(cli.main(['uninstall', '--yes']), 0)
         self.assertFalse((paths.state / 'session.log').exists())
         self.assertTrue(paths.session.is_dir())
 

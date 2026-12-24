@@ -7,11 +7,7 @@ The runtime is built against glibc 2.39 in an Ubuntu build container to provide 
 ## Required inputs
 
 - Project runtime archive and its SHA-256, produced together by `runtime/build.py`.
-- Microsoft Power BI Desktop x64 installer matching a registered exact recipe.
-  The source-tree default is 2.160.1151.0 in `runtime/sources.lock.json`,
-  checked against the Microsoft download on November 24, 2026; 2.159.1231.0,
-  2.159.883.0 and 2.158.1177.0 remain accepted for local inputs and existing profiles. RPM 18
-  accepts the two older exact installers. See the [current installation status](../user/install.md).
+- Official Power BI Desktop x64 installer for a supported version. Run `pbi-linux versions` to see the automatic download and the versions accepted with `--installer`. The launcher identifies the file automatically. [Installation guide](../user/install.md)
 - Microsoft fixed WebView2 x64 **154.0.4258.62 CAB**, automatically downloaded using the official URL and checksum in the lock. Use `--webview-runtime` to supply the same CAB offline. No Evergreen installer is needed as a project setup input.
 - .NET 4.0 prerequisite and .NET 4.8 installers, optionally passed with `--dotnet40-installer` and `--dotnet-installer`; otherwise downloaded from the official link and checked against the lock.
 
@@ -19,24 +15,14 @@ Download Microsoft installers from Microsoft. Consult their terms before using `
 
 ## Manual setup
 
-Published releases before RPM 18 required an exact local runtime archive and its
-matching checksum; RPM 18 resolves the published runtime automatically. The
-manual route remains available and accepts the registered exact installers. Installer identities are:
-
-| Power BI | EXE SHA-256 |
-|---|---|
-| 2.158.1177.0 | `4924187834d34605c3046f01b876fba6a2cf36f864c36d16fd52c3f17a21009c` |
-| 2.159.883.0 | `5412131d1f5d535e42358cb6d496703c3c0cdf9267779ac9220171f58ce20cdd` |
-| 2.159.1231.0 | `55e8ee44aa908d75edaed4bdb1a34863f41c047951f3724f298486fe07049f2d` |
-| 2.160.1151.0 | `89ace9881d43a350e205c93da9681a8211a521b2ccd63211e1baf6020efdcb85` |
-
-Microsoft's [official download page](https://www.microsoft.com/pt-br/download/details.aspx?id=58494)
-may no longer offer the older validated installer. If you do not already have its
-exact official EXE, use the automatic route or supply the current validated
-installer. Do not substitute untrusted mirrors or bypass the recipe guards.
+The launcher downloads the default Desktop and runtime automatically. Use the
+following options when you have the original installer or built the runtime
+yourself. The [build catalog](../../src/pbi_linux/builds.py) records the
+accepted installer hashes. Microsoft may offer a newer version on its
+[download page](https://www.microsoft.com/pt-br/download/details.aspx?id=58494).
 
 ```bash
-pbi-linux setup \
+pbi-linux install \
   --runtime '/path/to/powerbi-linux-runtime-VERSION-x86_64.tar.xz' \
   --runtime-sha256 'SHA256_FROM_THE_MATCHING_BUILD' \
   --installer '/path/to/PBIDesktopSetup_x64.exe' \
@@ -52,7 +38,7 @@ components still need network access or a complete verified download cache.
 
 | Location | Contents |
 |---|---|
-| `$XDG_DATA_HOME/powerbi-linux` | Versioned runtimes, managed profile and active metadata; legacy directories may remain |
+| `$XDG_DATA_HOME/powerbi-linux` | Runtimes, managed profile and installation record (`active.json`, schema 2) |
 | `$XDG_CONFIG_HOME/powerbi-linux` | Settings and previous desktop associations |
 | `$XDG_CACHE_HOME/powerbi-linux` | Verified downloads and derived PE backing |
 | `$XDG_STATE_HOME/powerbi-linux` | Setup, maintenance and session logs; incomplete-maintenance marker |
@@ -79,34 +65,30 @@ updated after the work completes, but an unchanged pointer is **not** evidence
 that the in-place files are unchanged. Checksums, recipe guards, locks and idle
 checks remain enforced.
 
-To upgrade the CLI, run `sudo dnf upgrade ./powerbi-linux-0.1.0-19.fc44.noarch.rpm`
-and `pbi-linux doctor`. If the HTML/email dialog checks report outdated patches,
-close Desktop and run `pbi-linux repair`, then check again. Repair applies the
-new recipe to the existing profile without making a snapshot.
-Already-patched profiles passing doctor do not need another repair. Options requires runtime 0.1.2 as well as the RPM 9 UI recipe; see
-[Options update instructions](options-dialog.md). Older runtime archives retain
-their own documented scope. See [sign-in status](../user/sign-in.md)
-for the distinction between fixing Continue and completing account authentication.
+The new launcher requires a clean installation when moving from the earlier
+installation format. Copy complete projects and any files in the installation
+folders to a safe location. Run `pbi-linux reinstall` to replace the installation.
+For subsequent updates in the same format, use `pbi-linux update`.
+See the [user guide](../user/updates.md).
 
 ```bash
 pbi-linux repair
 pbi-linux update --runtime runtime.tar.xz --runtime-sha256 '<checksum>'
-
-pbi-linux uninstall
 ```
 
 `update` updates the **project runtime** and provisions the fixed WebView2 recipe recorded by that runtime. It does not upgrade Power BI Desktop or .NET; those require a separately validated installation recipe. Wine Gecko x86/x64 is also downloaded from WineHQ with hashes pinned from the Wine source. The project never schedules automatic updates. The fixed WebView2 package is selected by a per-prefix `BrowserExecutableFolder` policy and checked against the activated runtime manifest. An Evergreen copy or Microsoft updater created by another installer does not select a different browser for this application.
 
-The legacy `rollback` command returns an explanatory error and changes nothing.
-New activation/maintenance no longer records `previous.json`. Legacy metadata is
-discarded when maintaining/activating an installation, but existing snapshot
-directories are not deleted automatically: they can contain user files or be the
-active installation despite their name. Old runtime directories and downloads
-are not automatically purged by this change either.
+`reinstall` deletes the managed profiles, settings, logs and derived caches.
+The verified download cache can be reused. To change Desktop version, supply
+an original installer stored outside the installation folders. An interrupted
+installation can be resumed with `install` and the same inputs.
 
-`uninstall` removes per-user integration and preserves state. When the RPM's system desktop entry exists, a per-user `Hidden=true` entry masks it so it does not reappear in the menu or Open With. A later `repair` restores the menu and Open With entries without changing explicit default applications. `uninstall --purge` explicitly deletes managed profiles, runtime, cache, settings and logs (the state directory, including a failed-maintenance marker). It does not uninstall the RPM; use DNF for that. Project files saved outside managed directories are never deleted. Files saved inside a managed prefix are part of the purge.
+`pbi-linux uninstall` asks for confirmation before deleting user integration,
+profiles, settings, runtimes, cached downloads and logs. Reports stored in these
+directories are deleted too. Remove the Linux launcher package separately using
+the distribution's package manager.
 
-RPM 0.1.0-2 defaults to no project RAM/swap limits or CPU quota, automatic WebView2 heap and standard browser settings. `pbi-linux profile` shows the policy; `pbi-linux profile unlimited` resets it. Optional flags include `--memory-max`, `--swap-max`, `--cpu-quota`, `--webview-heap`, `--renderer-process-limit` and `--browser-mode`. The older `normal` (6G/2G) and `large` (10G/4G) profiles remain explicit economy presets. Changes apply to the next session after closing all windows. Read [resource settings](../user/resources.md) for examples and migration.
+RPM 0.1.0-2 defaults to no project RAM/swap limits or CPU quota, automatic WebView2 heap and standard browser settings. `pbi-linux profile` shows the policy; `pbi-linux profile unlimited` resets it. Optional flags include `--memory-max`, `--swap-max`, `--cpu-quota`, `--webview-heap`, `--renderer-process-limit` and `--browser-mode`. The older `normal` (6G/2G) and `large` (10G/4G) profiles remain explicit economy presets. Changes apply to the next session after closing all windows. Read [resource settings](../user/resources.md) for examples.
 
 Setup/repair with RPM 6 enables **Use my default web browser** for authentication.
 For an existing profile, enable it under **File → Options and settings → Options

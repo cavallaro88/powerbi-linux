@@ -1,3 +1,10 @@
+powerbi-linux (0.1.0-22~experimental1) experimental; urgency=medium
+
+  * Add install, versions and clean reinstall. Earlier installations require
+    a clean reinstall after upgrading the launcher.
+
+ -- Power BI Linux <cavallaro88@users.noreply.github.com>  Thu, 24 Dec 2026 12:00:00 -0300
+
 powerbi-linux (0.1.0-21~experimental1) experimental; urgency=medium
 
   * Integrate community report formatting, font, dialog and Wayland fixes.

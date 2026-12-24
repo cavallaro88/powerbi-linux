@@ -75,7 +75,7 @@ _SERVER_2159 = '90dd9882dd0ef22c1a49261099021798d1edf4817afff6b336322e7651659495
 _SERVER_2160 = '81b10be9ef3245c9f39647b75c92315007bf59726dbab74f7d49f309392a97bf'
 _CONFIG_2160 = 'd9933f4a2e187e24f6bdad1a99aba54220723c759c0bb458fdf7940577251d3a'
 
-# Oldest first. The first entry is the fallback for an unrecognised Desktop assembly.
+# Oldest first.
 _RECORDS = (
     Build('2.158.1177.0', '4924187834d34605c3046f01b876fba6a2cf36f864c36d16fd52c3f17a21009c', {
         SHARED: '1dc130d913b92f315b81aa5162e8fa74e8a0279742f988561680111d5189ff78',
@@ -125,16 +125,13 @@ _RECORDS = (
         dialogs_verified=True, token_site=_TOKEN_2161),
 )
 BUILDS = {build.version: build for build in _RECORDS}
-# The build an installation without a recorded version (the first releases) has.
-FALLBACK = _RECORDS[0].version
 
 
 def get(version):
     try:
         return BUILDS[version]
     except KeyError:
-        raise Error('The installed Power BI recipe differs from supported project recipes; '
-                    'use the matching project release') from None
+        raise Error('Unsupported Power BI Desktop version. Run pbi-linux versions or reinstall.') from None
 
 
 def by_installer(checksum, default):
@@ -144,18 +141,14 @@ def by_installer(checksum, default):
     for build in BUILDS.values():
         if build.installer_sha256 == checksum:
             return build.installer()
-    raise Error('Unsupported Power BI installer; no matching guarded recipe')
+    raise Error('Unsupported Power BI installer; run pbi-linux versions to see supported versions')
 
 
 def by_desktop_assembly(sha256):
-    """The build whose Desktop assembly has this checksum; the fallback build otherwise.
-
-    The fallback's own originals then fail verification for any other assembly.
-    """
     for build in BUILDS.values():
-        if build.version != FALLBACK and build.originals[WINDOWS] == sha256:
+        if build.originals[WINDOWS] == sha256:
             return build
-    return BUILDS[FALLBACK]
+    raise Error('Unsupported Desktop assembly. Run pbi-linux versions for supported installers.')
 
 
 def by_server(sha256):

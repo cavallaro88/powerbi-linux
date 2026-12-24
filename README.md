@@ -1,91 +1,47 @@
-<p align="center">
-  <img src="packaging/powerbi-linux.svg" alt="Power BI Linux project icon" width="112">
-</p>
-
 # Power BI Linux
 
-[![Product checks](https://github.com/cavallaro88/powerbi-linux/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/cavallaro88/powerbi-linux/actions/workflows/checks.yml)
-[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
-[![Platform: Fedora 44](https://img.shields.io/badge/platform-Fedora%2044-51a2da)](docs/user/install.md)
-![Architecture: x86_64](https://img.shields.io/badge/arch-x86__64-informational)
-![Display: Wayland](https://img.shields.io/badge/display-Wayland-yellow)
-[![Status: beta](https://img.shields.io/badge/status-beta-orange)](docs/user/known-issues.md)
+Run Microsoft Power BI Desktop on Linux and open PBIX, PBIP and PBIR reports from the terminal or file manager. Fedora 44 x86_64 with Wayland is the tested platform. [Ubuntu and Debian](docs/user/debian-ubuntu.md) and [Arch Linux and Omarchy](docs/user/arch.md) are experimental.
 
-Run Microsoft Power BI Desktop on Fedora, with Linux desktop integration and a managed installation. Experimental DEB packaging is available for [Ubuntu and Debian](docs/user/debian-ubuntu.md).
+**Beta software.** This community project is independent of Microsoft. Keep a backup of your complete project and try a copy of your report first. [Known issues](docs/user/known-issues.md)
 
-> [!WARNING]
-> **Beta software.** Features can fail, and compatibility depends on the exact Power BI and runtime versions. Keep a private backup of your complete project and work on copies first. Read [known issues and unsupported features](docs/user/known-issues.md) before installing.
->
-> This is an independent community project, with no Microsoft affiliation, endorsement or official support.
+## Install on Fedora
 
-## What is Power BI Linux?
-
-Power BI Linux prepares and runs the Windows edition of Power BI Desktop on Linux. It manages a dedicated per-user installation, a patched Wine/DXVK compatibility runtime, and the Microsoft components Desktop needs. Your reports remain Power BI reports, and Microsoft account and service requirements still apply.
-
-The project combines installation and recovery tools with targeted compatibility fixes for Desktop's windows, dialogs, embedded browser and model handling. The runtime builds on **Wine**, **DXVK** and reviewed components from [Neutron's Wine runtime](https://github.com/Nico-LaFoucate/neutron-wine). See the [technical patch inventory](docs/reference/patches.md) for attribution and scope.
-
-## What you can do
-
-- **Open reports from your desktop:** launch PBIX, PBIP and PBIR files through the file manager or application menu.
-- **Import and edit data:** CSV import, report visuals, save/reopen and a synthetic 158-table refresh have passed recorded tests.
-- **Use repaired dialogs and controls:** compatibility work covers save confirmation, Options, credentials, permissions, and font/size selectors.
-- **Maintain the existing installation:** interrupted setup can resume; repair and runtime updates work in place without snapshots or automatic rollback. Back up important files yourself before maintenance.
-- **Sign in through your browser:** authentication and persistence have passed on the test host; a real publication was confirmed in a test workspace.
-- **Add optional providers:** MySQL has a managed installation recipe. Other connector scenarios have separate experimental status.
-
-These results apply to their recorded versions and test cases. They do not certify every report, connector or newer release. The [short compatibility guide](docs/user/known-issues.md) explains the practical limits.
-
-## Install or update
-
-On **Fedora 44 x86_64 with Wayland**, download the binary RPM from the
-[0.1.0-21 beta release](https://github.com/cavallaro88/powerbi-linux/releases/tag/v0.1.0-21).
-Open a terminal in the download directory and install the package.
+In the download folder, install the binary RPM from the [0.1.0-21 beta release](https://github.com/cavallaro88/powerbi-linux/releases/tag/v0.1.0-21).
 
 ```bash
 sudo dnf install ./powerbi-linux-0.1.0-21.fc44.noarch.rpm
+pbi-linux setup
 ```
 
-| Your installation | What to do next |
-| --- | --- |
-| First installation | Run `pbi-linux setup` as your normal user. It asks you to accept the terms, then downloads and verifies Power BI Desktop **2.160.1233.0**, runtime **0.1.8-beta.1**, WebView2 and .NET. |
-| Already using Power BI Linux | Close Desktop, back up your reports and run `pbi-linux update` as your normal user. It applies the runtime and compatibility fixes to your existing Desktop version. |
-
-Run `pbi-linux doctor` to check the result. For local installers or custom runtime builds, see the [installation guide](docs/user/install.md) and the [update guide](docs/user/updates.md).
-
-Experimental packages are also available for [Ubuntu and Debian](docs/user/debian-ubuntu.md). On [Arch Linux and Omarchy](docs/user/arch.md), build the launcher package with `makepkg`. Guided setup downloads the published runtime.
-
-### How long does setup take?
-
-Allow several minutes for installation, plus download time. The Microsoft .NET
-and Desktop installers can run for several minutes without printing progress.
-Keep the terminal open until setup reports completion or an error. If setup
-is interrupted, repeat the command with the same inputs to resume completed stages.
-
-## Everyday use
-
-After completing setup, open **Power BI Desktop (Wine)** from the application menu, or use **Open With** in your file manager.
+Run setup as your normal user. It downloads and verifies Desktop **2.160.1233.0** and its dependencies. Open **Power BI Desktop (Wine)** from the application menu or launch a report directly.
 
 ```bash
-pbi-linux open
-pbi-linux open '/path/to/report.pbix'
-pbi-linux doctor
+pbi-linux open ~/Documents/Sales.pbix
 ```
 
-Preferences and credentials persist between launches. Default file associations are optional. Resource limits are also optional; see [resource settings](docs/user/resources.md).
+## Choose a Desktop version
 
-For failures, start with [troubleshooting](docs/user/troubleshooting.md). Report reproducible problems through [Issues](https://github.com/cavallaro88/powerbi-linux/issues/new/choose), with sanitized `pbi-linux doctor --json` output and a synthetic example. Keep customer reports, credentials and populated installations private.
+**In the [0.1.0-22 preview](docs/releases/v0.1.0-22.md)**, use the new launcher. To try it from this checkout, run `export PATH="$PWD/packaging:$PATH"` from the repository root. Use the same terminal for these commands and for `pbi-linux open`.
 
-## Documentation and contributing
+**Upgrading from 0.1.0-21 or earlier?** This launcher uses a new installation format. Back up your projects and [reinstall Desktop](docs/user/updates.md#switch-versions-or-start-fresh). Updating the launcher package alone leaves user files in place.
 
-- [User guides](docs/user/README.md): installation, known issues, troubleshooting and optional settings.
-- [Development](docs/development/README.md): builds, architecture, testing and roadmap.
-- [Technical reference](docs/reference/README.md): investigations, compatibility evidence and patch details.
-- [Release history](docs/releases.md) and [changelog](CHANGELOG.md).
+| I want to… | Command |
+| --- | --- |
+| See my active Desktop version and the versions I can install | `pbi-linux versions` |
+| Install the default Desktop on first use | `pbi-linux install` |
+| Install a listed version from my Microsoft installer | `pbi-linux install 2.161.732.0 --installer ~/Downloads/PBIDesktopSetup_x64.exe` |
+| Update Linux compatibility fixes for my current Desktop | `pbi-linux update` |
+| Check why Desktop won't open | `pbi-linux doctor` |
 
-Contributions follow [CONTRIBUTING](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md). The CI badge covers automated product checks; graphical compatibility requires separate native validation.
+The default downloads automatically. All other listed versions require their Microsoft installer. Unlisted versions are unsupported.
 
-## License and credits
+## Reinstall or remove
 
-Independent project tools are **GPL-3.0-or-later**. Wine/Neutron-derived components retain **LGPL-2.1-or-later**; DXVK and other dependencies retain their own licenses. See [LICENSE](LICENSE), [third-party notices](LICENSES/) and [licensing details](docs/reference/legal.md).
+Close Desktop and **back up reports outside its installation folders**. Copy the whole folder for PBIP projects. A clean reinstall removes the profile, saved sign-ins, settings, logs and any reports inside the installation. It reuses verified downloads.
 
-Power BI and Microsoft product names and artwork belong to Microsoft. Microsoft software is downloaded separately from its official sources. The original application icon is extracted only for your local installation; the repository uses the project's own fallback icon.
+- `pbi-linux reinstall` installs the default Desktop again. To switch versions, add `--installer` and the path to a supported Microsoft installer.
+- `pbi-linux uninstall` asks for confirmation, then removes Desktop, its managed data and its downloads. Remove the launcher separately with your Linux package manager.
+
+[User guides](docs/user/README.md) · [Release history](docs/releases.md) · [Development and testing](docs/development/README.md) · [Technical reference](docs/reference/README.md) · [Contributing](CONTRIBUTING.md)
+
+The launcher is GPL-3.0-or-later and runs Desktop using Wine and DXVK. [License](LICENSE) · [Third-party notices](LICENSES/) · [Component credits](docs/reference/patches.md)

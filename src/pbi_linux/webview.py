@@ -42,8 +42,6 @@ def install(prefix, archive, config, log):
         if source.parent!=pending or not source.is_dir():
             raise Error('Unexpected fixed WebView2 CAB layout')
         verify(source,config)
-        # Callers only use this on a pending setup generation or a snapshot.
-        # Validate the replacement before removing a damaged transaction copy.
         if target.exists():
             shutil.rmtree(target)
         os.replace(source,target)

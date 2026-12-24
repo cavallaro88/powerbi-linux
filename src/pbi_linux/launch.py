@@ -10,7 +10,7 @@ import socket
 import subprocess
 import sys
 import time
-from .common import Error, LockBusy, Paths, busy, installation_token, check_digest, read_json, run, wine_processes
+from .common import Error, LockBusy, busy, installation_token, check_digest, read_json, run, wine_processes
 from .provision import active, BIN, settings, verified_webview
 from .theme import ThemeSync
 from . import patches, pe_cache, resources, platforms
@@ -18,14 +18,6 @@ from . import patches, pe_cache, resources, platforms
 def session_unit(data):
     token = installation_token(data)
     return 'pbi-linux-session' + ('-' + token if token else '') + '.service'
-
-
-def __getattr__(name):
-    # UNIT is computed on use, so a bad XDG variable reaches main's error
-    # message instead of failing the import with a traceback.
-    if name == 'UNIT':
-        return session_unit(Paths().data)
-    raise AttributeError('module ' + repr(__name__) + ' has no attribute ' + repr(name))
 
 
 def file_argument(value):
@@ -49,9 +41,7 @@ def environment(paths, installation):
     for name in ('WINELOADER', 'WINESERVER', 'WINEDLLPATH', 'WINEARCH'):
         env.pop(name, None)
     if patches.DESKTOP_CONFIG not in installation['patches']:
-        # A profile repaired before PBIDesktop.exe.config named the manager. The CLR
-        # clears these variables after reading them, so only this first Desktop gets
-        # the manager; a Desktop it starts itself crashes. Repair moves it into the config.
+        # Some supported Desktop builds have no verified config patch.
         env.update(APPDOMAIN_MANAGER_ASM=patches.MANAGER_ASSEMBLY, APPDOMAIN_MANAGER_TYPE=patches.MANAGER_TYPE)
     env.update(WINEPREFIX=str(prefix), WINEDEBUG='-all,err+all', PBI_COMPOSITION='1',
                PBI_CULTURE_WORKAROUND='1', PBI_CGROUP_MEMORY='1',
@@ -62,8 +52,7 @@ def environment(paths, installation):
     env['WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS'] = resources.browser_flags(config)
     cache = paths.cache/'pe'/prefix.name
     browser=verified_webview(prefix,runtime)
-    if browser.parent.parent.name=='powerbi-linux-webview':
-        env['WEBVIEW2_BROWSER_EXECUTABLE_FOLDER']='C:\\powerbi-linux-webview\\'+browser.parent.name
+    env['WEBVIEW2_BROWSER_EXECUTABLE_FOLDER']='C:\\powerbi-linux-webview\\'+browser.parent.name
     if pe_cache.refresh(browser, cache):
         env['PBI_PE_SECTION_CACHE'] = str(cache)
     else:
@@ -224,12 +213,12 @@ def open_file(paths, value, diagnostics=False):
     # session up instead of being refused as if maintenance were running. Maintenance
     # itself still excludes a launch at once, in both directions.
     with paths.lock('launch', wait=LAUNCH_WAIT), paths.lock('maintenance'):
+        installation = active(paths) if paths.active.is_file() else None
         if paths.maintenance.exists():
             raise Error('In-place maintenance did not finish. Run repair or repeat update '
                         'before opening Power BI; no automatic rollback is available.')
-        if not paths.active.is_file():
-            raise Error('Power BI is not set up for this user. Run pbi-linux setup --help to prepare the installation.')
-        installation = active(paths)
+        if installation is None:
+            raise Error('Power BI is not set up for this user. Run pbi-linux install.')
         from .desktop import refresh_icon
         refresh_icon(paths, installation)
         if paths.socket.exists():

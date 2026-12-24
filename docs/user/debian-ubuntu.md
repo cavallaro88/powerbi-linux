@@ -95,6 +95,6 @@ sudo apt purge powerbi-linux
 
 Neither command deletes per-user prefixes, settings, credentials, caches or
 reports. User-created menu entries from setup may remain; before removing the
-package, `pbi-linux uninstall` removes that user integration while preserving
+published 0.1.0-21 package, its `pbi-linux uninstall` removes that user integration while preserving
 managed data. The separate `pbi-linux uninstall --purge` is destructive and is
 not run by package hooks.

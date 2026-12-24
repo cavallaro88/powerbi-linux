@@ -5,10 +5,10 @@
 # The version is fixed, so without -f makepkg reinstalls an earlier build.
 # Like the RPM and DEB, the package holds only the CLI, recipes and desktop
 # integration. The Wine runtime and Microsoft software are obtained per user by
-# `pbi-linux setup`; no hook runs Wine, setup or a download.
+# `pbi-linux install`; no hook runs Wine, setup or a download.
 pkgname=powerbi-linux
 pkgver=0.1.0
-pkgrel=21
+pkgrel=22
 pkgdesc='Experimental Power BI Desktop compatibility tools for Linux (community Wine runtime launcher)'
 arch=('x86_64')
 url='https://github.com/cavallaro88/powerbi-linux'

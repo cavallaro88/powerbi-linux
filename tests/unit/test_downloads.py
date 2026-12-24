@@ -77,7 +77,7 @@ class DownloadTests(unittest.TestCase):
         for error in (URLError('connection unavailable'), TimeoutError(),
                       http.client.IncompleteRead(b'part', 20)):
             with self.subTest(error=error), patch.object(assets.urllib.request, 'urlopen', side_effect=error):
-                with self.assertRaisesRegex(common.Error, 'check your connection and rerun setup'):
+                with self.assertRaisesRegex(common.Error, 'check your connection and rerun pbi-linux install'):
                     assets.download(self.url, self.sha, self.cache)
                 self.assertEqual(list(self.cache.iterdir()), [])
 

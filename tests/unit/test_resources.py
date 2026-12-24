@@ -41,21 +41,10 @@ class ResourceTests(unittest.TestCase):
         self.assertIn('--use-angle=d3d11', flags)
         self.assertFalse(self.paths.settings.exists())
 
-    def test_exact_legacy_presets_migrate_without_writing_on_read(self):
-        for name, ram, swap in [('normal','6G','2G'), ('large','10G','4G')]:
-            common.atomic_json(self.paths.settings, {'memory_profile':name,
-                'memory_max':ram,'swap_max':swap,'webview_heap_mb':512,'extra':'preserve'})
-            before = self.paths.settings.read_bytes()
-            config = provision.settings(self.paths)
-            self.assertEqual(config['memory_max'], 'infinity')
-            self.assertEqual(config['webview_heap_mb'], 'auto')
-            self.assertEqual(config['extra'], 'preserve')
-            self.assertEqual(self.paths.settings.read_bytes(), before)
-
-    def test_custom_legacy_values_and_new_explicit_presets_are_preserved(self):
-        common.atomic_json(self.paths.settings, {'memory_max':'8G','swap_max':'3G','webview_heap_mb':1024})
-        self.assertEqual(provision.settings(self.paths)['memory_max'], '8G')
-        self.assertEqual(provision.settings(self.paths)['webview_heap_mb'], 1024)
+    def test_old_settings_require_an_explicit_reset(self):
+        common.atomic_json(self.paths.settings, {'memory_max': '8G'})
+        with self.assertRaisesRegex(common.Error, 'profile unlimited'):
+            provision.settings(self.paths)
         for name in ('normal','large'):
             self.assertEqual(self.invoke(name), 0)
             self.assertEqual(provision.settings(self.paths), resources.preset(name))

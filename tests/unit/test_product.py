@@ -5,7 +5,6 @@ import os
 from pathlib import Path
 import socket
 import shutil
-import shlex
 import subprocess
 import tarfile
 import tempfile
@@ -40,7 +39,8 @@ class ProductTests(unittest.TestCase):
     def test_incomplete_maintenance_blocks_launch_before_starting_a_service(self):
         runtime=self.runtime()
         prefix=self.paths.data/'profiles/fixture';prefix.mkdir(parents=True)
-        common.atomic_json(self.paths.active,{'prefix':str(prefix),'runtime':str(runtime),'patches':{}})
+        common.atomic_json(self.paths.active,{'schema':2,'prefix':str(prefix),'runtime':str(runtime),
+                            'patches':{},'runtime_sha256':'a'*64,'powerbi_version':'2.160.1233.0'})
         common.atomic_json(self.paths.state/'maintenance.json',{'status':'running'})
         with patch.object(launch,'busy',return_value=False), patch.object(launch,'run') as run:
             with self.assertRaisesRegex(common.Error,'maintenance'):
@@ -97,7 +97,8 @@ class ProductTests(unittest.TestCase):
         import threading
         runtime=self.runtime()
         prefix=self.paths.data/'profiles/fixture';prefix.mkdir(parents=True)
-        common.atomic_json(self.paths.active,{'prefix':str(prefix),'runtime':str(runtime),'patches':{}})
+        common.atomic_json(self.paths.active,{'schema':2,'prefix':str(prefix),'runtime':str(runtime),
+                            'patches':{},'runtime_sha256':'a'*64,'powerbi_version':'2.160.1233.0'})
         self.paths.socket.touch()
         entered, release, order = threading.Event(), threading.Event(), []
         def request(paths, filename, diagnostics):
@@ -259,7 +260,8 @@ class ProductTests(unittest.TestCase):
         runtime=self.runtime()
         prefix=self.paths.data/'profiles/current'
         prefix.mkdir(parents=True)
-        initial={'schema':1,'prefix':str(prefix),'runtime':str(runtime),'patches':{},'runtime_sha256':'a'*64}
+        initial={'schema':2,'prefix':str(prefix),'runtime':str(runtime),'patches':{},'runtime_sha256':'a'*64,
+                 'powerbi_version':'2.160.1233.0'}
         common.atomic_json(self.paths.active,initial)
         class Args:
             command='update'
@@ -269,7 +271,6 @@ class ProductTests(unittest.TestCase):
             with self.assertRaises(common.Error):
                 provision.maintain(self.paths,Args())
         self.assertEqual(common.read_json(self.paths.active),initial)
-        self.assertFalse(self.paths.previous.exists())
 
     def test_repair_reuses_the_active_prefix_without_snapshot_or_retention(self):
         runtime=self.runtime()
@@ -278,10 +279,9 @@ class ProductTests(unittest.TestCase):
         report=prefix/'synthetic.pbix';report.write_bytes(b'preserve synthetic report')
         legacy=self.paths.data/'profiles/legacy-snapshot'
         legacy.mkdir();(legacy/'sentinel').write_text('do not delete existing data')
-        initial={'schema':1,'prefix':str(prefix),'runtime':str(runtime),'patches':{},
+        initial={'schema':2,'prefix':str(prefix),'runtime':str(runtime),'patches':{},
                  'runtime_sha256':'a'*64,'powerbi_version':'2.159.883.0'}
         common.atomic_json(self.paths.active,initial)
-        common.atomic_json(self.paths.previous,{**initial,'prefix':str(legacy)})
         before=set((self.paths.data/'profiles').iterdir())
         with patch.object(provision,'idle'), patch.object(provision,'run') as run, \
              patch.object(provision,'configure',return_value={'new.dll':'b'*64}) as configure, \
@@ -292,7 +292,6 @@ class ProductTests(unittest.TestCase):
         self.assertEqual(configure.call_args.args[0],prefix)
         self.assertEqual(set((self.paths.data/'profiles').iterdir()),before)
         self.assertEqual(common.read_json(self.paths.active)['prefix'],str(prefix))
-        self.assertFalse(self.paths.previous.exists())
         self.assertEqual(report.read_bytes(),b'preserve synthetic report')
         self.assertEqual((legacy/'sentinel').read_text(),'do not delete existing data')
         self.assertFalse(any(str(call.args[0][0])=='cp' for call in run.call_args_list))
@@ -304,7 +303,7 @@ class ProductTests(unittest.TestCase):
         prefix=self.paths.data/'profiles/existing'
         prefix.mkdir(parents=True)
         report=prefix/'synthetic.pbix';report.write_text('preserve')
-        initial={'schema':1,'prefix':str(prefix),'runtime':str(runtime),'patches':{},
+        initial={'schema':2,'prefix':str(prefix),'runtime':str(runtime),'patches':{},
                  'runtime_sha256':'a'*64,'powerbi_version':'2.159.883.0'}
         common.atomic_json(self.paths.active,initial)
         marker=self.paths.state/'maintenance.json'
@@ -333,19 +332,19 @@ class ProductTests(unittest.TestCase):
         self.assertFalse(marker.exists())
         self.assertEqual(common.read_json(self.paths.active)['runtime'],str(newer))
         self.assertEqual(common.read_json(self.paths.active)['prefix'],str(prefix))
-        self.assertFalse(self.paths.previous.exists())
         self.assertEqual(report.read_text(),'preserve')
 
     def test_interrupted_maintenance_warns_before_mutation_and_records_failure(self):
         runtime=self.runtime()
         prefix=self.paths.data/'profiles/fixture';prefix.mkdir(parents=True)
-        initial={'prefix':str(prefix),'runtime':str(runtime),'patches':{},'runtime_sha256':'a'*64}
+        initial={'schema':2,'prefix':str(prefix),'runtime':str(runtime),'patches':{},'runtime_sha256':'a'*64,
+                 'powerbi_version':'2.160.1233.0'}
         common.atomic_json(self.paths.active,initial)
         with patch.object(provision,'idle'), patch('builtins.print') as output, \
              patch.object(provision,'stop_server') as stopped:
             def interrupt(command, **kwargs):
                 self.assertIn('in place',output.call_args.args[0])
-                self.assertIn('no snapshot or automatic rollback',output.call_args.args[0])
+                self.assertIn('backup of your reports',output.call_args.args[0])
                 self.assertTrue(output.call_args.kwargs['flush'])
                 raise KeyboardInterrupt()
             with patch.object(provision,'run',side_effect=interrupt):
@@ -389,7 +388,6 @@ class ProductTests(unittest.TestCase):
             with self.assertRaises(common.Error):
                 provision.setup(self.paths,args)
             self.assertFalse(self.paths.active.exists())
-            self.assertFalse(self.paths.previous.exists())
             integration.assert_not_called()
             interrupted=False
             provision.setup(self.paths,args)
@@ -414,46 +412,6 @@ class ProductTests(unittest.TestCase):
         self.assertIn('reader.desktop;',content)
         self.assertIn('editor.desktop;',content)
 
-    def test_legacy_rollback_is_rejected_without_changing_existing_profiles(self):
-        runtime=self.runtime()
-        first=self.paths.data/'profiles/first'
-        second=self.paths.data/'profiles/second'
-        first.mkdir(parents=True)
-        second.mkdir(parents=True)
-        one={'prefix':str(first),'runtime':str(runtime),'patches':{},'runtime_sha256':'a'*64}
-        two={**one,'prefix':str(second)}
-        common.atomic_json(self.paths.active,two)
-        common.atomic_json(self.paths.previous,one)
-        with patch.object(provision,'idle'):
-            with self.assertRaisesRegex(common.Error,'no longer'):
-                provision.rollback(self.paths)
-        self.assertEqual(common.read_json(self.paths.active),two)
-        self.assertEqual(common.read_json(self.paths.previous),one)
-        self.assertTrue(first.is_dir())
-        self.assertTrue(second.is_dir())
-
-    def test_legacy_wine_cleanup_preserves_foreign_prefixes_and_shared_mime(self):
-        apps=self.paths.data.parent/'applications';apps.mkdir(parents=True)
-        mimes=self.paths.data.parent/'mime/packages';mimes.mkdir(parents=True)
-        owned=self.paths.data/'profiles'/'snapshot-retired'
-        foreign=self.root/'other-wine-prefix'
-        def entry(name,prefix,mime):
-            file=apps/name
-            file.write_text('[Desktop Entry]\nType=Application\nName=Fixture\nMimeType='+mime+';\nExec=env '+shlex.quote('WINEPREFIX='+str(prefix))+' wine start %f\n')
-            return file
-        removed=entry('wine-extension-pbix.desktop',owned,'application/x-wine-extension-pbix')
-        preserved=entry('wine-extension-reg.desktop',foreign,'application/x-wine-extension-reg')
-        shared=entry('wine-extension-xaml.desktop',owned,'application/x-wine-extension-xaml')
-        reader=entry('other-reader.desktop',foreign,'application/x-wine-extension-xaml')
-        for name in ('pbix','reg','xaml'):(mimes/('x-wine-extension-'+name+'.xml')).write_text('MIME fixture')
-        with patch.dict(os.environ,{'XDG_DATA_DIRS':str(self.root/'system')}):
-            desktop.remove_legacy_wine_entries(self.paths)
-        self.assertFalse(removed.exists());self.assertFalse(shared.exists())
-        self.assertTrue(preserved.exists());self.assertTrue(reader.exists())
-        self.assertFalse((mimes/'x-wine-extension-pbix.xml').exists())
-        self.assertTrue((mimes/'x-wine-extension-reg.xml').exists())
-        self.assertTrue((mimes/'x-wine-extension-xaml.xml').exists())
-
     def test_user_uninstall_masks_the_rpm_entry_and_repair_restores_it(self):
         system=self.root/'system-share'
         entry=system/'applications'/desktop.DESKTOP_ID
@@ -468,14 +426,6 @@ class ProductTests(unittest.TestCase):
             desktop.integrate(self.paths)
             self.assertNotIn('Hidden',user.read_text())
             self.assertEqual(entry.read_bytes(),original)
-
-    def test_invalid_rollback_preserves_active(self):
-        common.atomic_json(self.paths.active,{'sentinel':True})
-        common.atomic_json(self.paths.previous,{'prefix':'/outside','runtime':'/outside','patches':{}})
-        with patch.object(provision,'idle'):
-            with self.assertRaises(common.Error):
-                provision.rollback(self.paths)
-        self.assertEqual(common.read_json(self.paths.active),{'sentinel':True})
 
     def test_cache_identity_changes_with_source_identity(self):
         file=self.root/'edge.dll'
@@ -565,7 +515,8 @@ class ProductTests(unittest.TestCase):
         runtime=self.runtime()
         prefix=self.paths.data/'profiles/test'
         prefix.mkdir(parents=True)
-        common.atomic_json(self.paths.active,{'prefix':str(prefix),'runtime':str(runtime),'patches':{}})
+        common.atomic_json(self.paths.active,{'schema':2,'prefix':str(prefix),'runtime':str(runtime),
+                            'patches':{},'runtime_sha256':'a'*64,'powerbi_version':'2.160.1233.0'})
         display=self.root/'wayland-test'
         with socket.socket(socket.AF_UNIX) as sock:
             sock.bind(str(display))

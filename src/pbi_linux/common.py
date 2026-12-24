@@ -90,7 +90,6 @@ class Paths:
                 raise Error('XDG directories must be absolute')
         self.settings = self.config / 'settings.json'
         self.active = self.data / 'active.json'
-        self.previous = self.data / 'previous.json'
         self.maintenance = self.state / 'maintenance.json'
         self.socket = self.session / 'session.sock'
 

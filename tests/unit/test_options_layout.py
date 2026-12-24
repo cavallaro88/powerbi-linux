@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from pbi_linux import options_layout, legacy_html
+from pbi_linux import options_layout
 from pbi_linux.common import Error
 
 
@@ -18,15 +18,6 @@ class OptionsInteractionGuards(unittest.TestCase):
                 options_layout.patch(source)
         transform.assert_not_called()
         self.assertEqual(source, b'unsupported assembly')
-
-    def test_version_specific_entrypoint_cannot_upgrade_another_recipe(self):
-        source = b'owned synthetic 2.158 baseline'
-        sha = hashlib.sha256(source).hexdigest()
-        with patch.dict(options_layout.BASELINES, {sha: ('2.158.1177.0', 0)}), \
-                patch.object(options_layout, 'patch') as transform:
-            with self.assertRaisesRegex(Error, 'Unsupported 2.159'):
-                legacy_html.patch_ui_2159(source)
-        transform.assert_not_called()
 
     def fixture(self):
         # Owned synthetic resources only; no Microsoft assembly/code is shipped.

@@ -60,7 +60,7 @@ class DesktopConfigTests(unittest.TestCase):
 class DesktopConfigChecksumTests(unittest.TestCase):
     """Rule 5: PBIDesktop.exe.config is changed only when its exact original is known."""
 
-    def install(self, recipe, config, backup=None, config_sha256=None):
+    def install(self, recipe, config, config_sha256=None):
         """Run patches.install on synthetic files with every Wine step stubbed."""
         import tempfile
         from unittest.mock import patch
@@ -78,9 +78,6 @@ class DesktopConfigChecksumTests(unittest.TestCase):
         document.parent.mkdir(parents=True)
         document.write_bytes(b'synthetic editor')
         (app / patches.DESKTOP_CONFIG).write_bytes(config)
-        if backup is not None:
-            (prefix / 'powerbi-linux-originals').mkdir()
-            (prefix / 'powerbi-linux-originals' / patches.DESKTOP_CONFIG).write_bytes(backup)
         known = {'config_sha256': config_sha256} if config_sha256 else {}
         with (patches.builds.override(recipe, originals=originals, **known),
               patch.object(patches.legacy_html, 'patch_ui', return_value=b'ui'),
@@ -127,12 +124,6 @@ class DesktopConfigChecksumTests(unittest.TestCase):
                 self.assertEqual((app / patches.DESKTOP_CONFIG).read_bytes(), CONFIG)
                 self.assertFalse((prefix / 'powerbi-linux-originals' / patches.DESKTOP_CONFIG).exists())
                 self.assertNotIn(patches.DESKTOP_CONFIG, results)
-
-    def test_an_unverified_build_gets_its_original_configuration_back(self):
-        # An earlier repair changed it before the checksum was required.
-        prefix, app, results = self.install('2.158.1177.0', patches.patch_config(CONFIG), backup=CONFIG)
-        self.assertEqual((app / patches.DESKTOP_CONFIG).read_bytes(), CONFIG)
-        self.assertNotIn(patches.DESKTOP_CONFIG, results)
 
     def test_only_the_verified_builds_have_a_configuration_checksum(self):
         verified = sorted(v for v, build in patches.builds.BUILDS.items() if build.config_sha256)

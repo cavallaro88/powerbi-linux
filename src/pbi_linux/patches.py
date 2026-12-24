@@ -181,7 +181,7 @@ def install(prefix, runtime, log):
     windows_source = backups / windows_name
     if not windows_source.exists():
         windows_source = bin_dir / windows_name
-    # The 2.158 fallback keeps signin's own fixed whole-file guard.
+    # 2.158 uses the built-in whole-file check.
     patched_windows = (signin.patch_windows(windows_source.read_bytes())
                        if build.signin_file_guard else
                        signin.patch_windows(windows_source.read_bytes(), originals[windows_name]))
@@ -202,9 +202,7 @@ def install(prefix, runtime, log):
         check_digest(config_source, config_hash)
         patched_config = patch_config(config_source.read_bytes())
     else:
-        # Unverified build: the original configuration, as an earlier repair may
-        # have changed it before the checksum was required.
-        patched_config = config_source.read_bytes() if config_source.parent == backups else None
+        patched_config = None
     for name in (*originals, picker_name, *((DESKTOP_CONFIG,) if config_hash else ())):
         backup = backups / name
         if not backup.exists():

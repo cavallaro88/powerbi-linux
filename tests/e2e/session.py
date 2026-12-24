@@ -16,7 +16,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src'))
 from pbi_linux.common import Paths, atomic_json, Error
 from pbi_linux.provision import active, BIN
-from pbi_linux.launch import UNIT
+from pbi_linux.launch import session_unit
 
 
 def main():
@@ -38,6 +38,7 @@ def main():
         p.error('seconds must be 90..10800')
     from websocket import create_connection
     paths=Paths()
+    unit = session_unit(paths.data)
     installed=active(paths)
     prefix,runtime=Path(installed['prefix']),Path(installed['runtime'])
     a.output.mkdir(parents=True,exist_ok=False)
@@ -109,7 +110,7 @@ def main():
             'ui_refresh_requested':False,'model_total_verified':False,
             'visual_certified':False,'save_reopen_certified':False,'samples':[]}
     # Never stop an existing user session or adopt a session we did not start.
-    existing=subprocess.run(['systemctl','--user','is-active','--quiet',UNIT]).returncode==0
+    existing=subprocess.run(['systemctl','--user','is-active','--quiet',unit]).returncode==0
     if existing:
         raise Error('Close the existing managed session before running a destructive developer test')
     owned=False
@@ -168,7 +169,7 @@ def main():
                     raise Error('The synthetic visual did not remain usable during the soak')
                 result['ui_checkpoints'].append({'elapsed_seconds':round(time.time()-started_wall,2),'values_verified':True})
                 next_ui_check=time.monotonic()+300
-            group=subprocess.run(['systemctl','--user','show',UNIT,'-p','ControlGroup','--value'],text=True,capture_output=True).stdout.strip()
+            group=subprocess.run(['systemctl','--user','show',unit,'-p','ControlGroup','--value'],text=True,capture_output=True).stdout.strip()
             if not group or group=='/':
                 raise Error('Managed session exited during the test')
             cgroup=Path('/sys/fs/cgroup')/group.lstrip('/')
@@ -319,7 +320,7 @@ def main():
                                            text=True,capture_output=True,timeout=8)
                     (a.output/'close.log').write_text(closing.stdout+closing.stderr)
                     time.sleep(3)
-                subprocess.run(['systemctl','--user','stop',UNIT],timeout=35,check=True)
+                subprocess.run(['systemctl','--user','stop',unit],timeout=35,check=True)
             except subprocess.SubprocessError:
                 result['teardown_error']='Service stop failed or exceeded its deadline'
                 atomic_json(a.output/'result.json',result)

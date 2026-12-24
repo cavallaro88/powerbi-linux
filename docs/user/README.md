@@ -1,18 +1,14 @@
 # User guides
 
-**Before installing:** read [known issues and support limits](known-issues.md). Power BI Linux is beta software; keep backups and try copies of your reports first.
+| I want to… | Guide |
+| --- | --- |
+| Install Power BI Desktop | [Fedora](install.md) · [Ubuntu or Debian](debian-ubuntu.md) · [Arch Linux or Omarchy](arch.md) |
+| See which Desktop versions I can use | [Choose a Desktop version](install.md#choose-a-desktop-version) |
+| Update, reinstall, switch versions or uninstall | [Manage my installation](updates.md) |
+| Find out which features work with my reports | [Known issues](known-issues.md) |
+| Fix a problem opening Desktop | [Troubleshooting](troubleshooting.md) |
+| Sign in or publish a report | [Sign-in](sign-in.md) · [Publishing](publishing.md) |
+| Connect to a database | [Connectors](connectors.md) |
+| Change memory or CPU limits | [Resource settings](resources.md) |
 
-| Task | Guide |
-|---|---|
-| Install and open Power BI | [Installation](install.md) |
-| Install an experimental Debian/Ubuntu package | [Experimental DEB](debian-ubuntu.md) |
-| Install on Arch Linux or Omarchy | [Experimental Arch package](arch.md) |
-| Check what works and what may fail | [Known issues](known-issues.md) |
-| Diagnose a problem | [Troubleshooting](troubleshooting.md) |
-| Sign in | [Microsoft account sign-in](sign-in.md) |
-| Publish a report | [Publishing](publishing.md) |
-| Add a database provider | [Connectors](connectors.md) |
-| Adjust optional resource limits | [Resources](resources.md) |
-| Update an existing installation | [Update guide](updates.md) |
-
-Downloads are listed in [Releases](../releases.md). Engineering investigations and detailed test evidence live in [Technical reference](../reference/README.md).
+[Release downloads](../releases.md) · [Technical reference and test results](../reference/README.md)

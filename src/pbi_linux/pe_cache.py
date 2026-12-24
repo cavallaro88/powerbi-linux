@@ -13,19 +13,6 @@ def identity(st, offset, size):
                      st.st_ctime_ns % 10**9, st.st_size, offset, size)) + '.bin'
 
 
-def webview(prefix):
-    base = prefix / 'drive_c/Program Files (x86)/Microsoft/EdgeWebView/Application'
-    files = list(base.glob('*/msedge.dll'))
-    if not files:
-        raise Error('WebView2 runtime is not installed')
-    def version(file):
-        try:
-            return tuple(int(n) for n in file.parent.name.split('.'))
-        except ValueError:
-            return (0,)
-    return max(files, key=version)
-
-
 def _lock_file(cache):
     return os.fdopen(os.open(cache / '.lock', os.O_RDWR | os.O_CREAT, 0o600))
 

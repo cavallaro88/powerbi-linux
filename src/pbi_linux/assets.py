@@ -48,11 +48,11 @@ def download(url, expected, cache):
                     print('Downloading: ' + detail, file=sys.stderr, flush=True)
                     last = now
             if total is not None and received != total:
-                raise Error('Incomplete download; rerun setup to retry')
+                raise Error('Incomplete download; rerun pbi-linux install to retry')
         check_digest(name, expected)
         os.replace(name, target)
     except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException) as exc:
-        raise Error('Download failed; check your connection and rerun setup. Verified downloads are reused') from exc
+        raise Error('Download failed; check your connection and rerun pbi-linux install. Verified downloads are reused') from exc
     finally:
         Path(name).unlink(missing_ok=True)
     return target

@@ -2,6 +2,17 @@
 
 ## 0.1.0 — development
 
+### 0.1.0-22 preview — clean installation required
+
+**Breaking change.** Close Desktop and back up your projects outside the managed installation.
+After upgrading the launcher, run `pbi-linux reinstall` to replace an earlier installation.
+The command asks before deleting profiles, sign-ins, settings and files stored inside them.
+The package manager only replaces the launcher. [Upgrade instructions](docs/releases/v0.1.0-22.md)
+
+- Use `pbi-linux versions` to see the installed Desktop and the supported releases.
+- For first use, `pbi-linux install` replaces `setup`. `uninstall` now removes Desktop and its managed data after confirmation.
+- Removed the rollback command, snapshot bookkeeping, and migrations for earlier profiles and settings.
+
 ### Unreleased — product repository and upstream review
 
 - Keep every supported Desktop build in one catalog, `src/pbi_linux/builds.py`.

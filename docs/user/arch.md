@@ -36,13 +36,13 @@ sources.
 package does not run Wine or download Microsoft software. Do not install a system
 Wine package as a substitute for the project's managed runtime.
 
-Install Desktop for your user with the runtime selected by the package.
+For a first installation, install Desktop as your normal user. If you already used an earlier launcher, close Desktop, back up your complete reports outside the installation and follow the [clean reinstall steps](updates.md#switch-versions-or-start-fresh).
 
 ```bash
-pbi-linux setup
+pbi-linux install
 ```
 
-Setup shows the selected versions, asks you to accept the terms, then downloads
+Installation shows the selected versions, asks you to accept the terms, then downloads
 and verifies Power BI, .NET and WebView2. Allow approximately 9 GiB and several
 minutes; the test host took 5 minutes 38 seconds with downloads included. The
 [installation guide](install.md) describes setup, exact-version checks and
@@ -58,7 +58,7 @@ pbi-linux doctor
 
 The doctor labels the distribution experimental; a passing diagnostic does not
 certify every report, connector or desktop environment. Default file
-associations remain opt-in (`pbi-linux setup --make-default`).
+associations remain opt-in (`pbi-linux install --make-default`).
 
 ## Notes for this platform
 
@@ -83,18 +83,16 @@ Repair and runtime update work **in place**, without copying the complete prefix
 or retaining a rollback snapshot. Back up important files yourself. See the
 [maintenance policy](updates.md).
 
-After pulling new sources, rebuild and reinstall with `makepkg -sif` again, then
-close Desktop and run `pbi-linux update` to apply the published runtime. Updating the Linux package does not
-reinstall or upgrade Desktop automatically. With a runtime you built yourself,
-use `pbi-linux update --runtime <archive> --runtime-sha256 <sha>` for a new
-build; a plain `pbi-linux update` refuses to replace it with the published
-runtime unless you pass `--published`.
+After pulling new sources, rebuild the launcher with `makepkg -sif`. Within the
+same installation format, close Desktop and run `pbi-linux update`. When moving
+from an older installation format, use the [clean reinstall steps](updates.md).
+The [update guide](updates.md#custom-runtimes-and-interrupted-updates) also covers
+locally built runtimes.
+
+To remove Desktop and all its managed files, back up your reports outside the
+installation, run `pbi-linux uninstall` and confirm deletion. Then remove the
+Linux launcher package:
 
 ```bash
 sudo pacman -R powerbi-linux
 ```
-
-This does not delete per-user prefixes, settings, credentials, caches or
-reports. Before removing the package, `pbi-linux uninstall` removes the user's
-menu integration while preserving managed data. The separate
-`pbi-linux uninstall --purge` is destructive and is not run by the package.

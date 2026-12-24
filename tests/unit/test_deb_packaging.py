@@ -77,7 +77,7 @@ class DebianPackaging(unittest.TestCase):
                 text = hook.read_text()
                 self.assertIn('update-desktop-database', text)
                 self.assertIn('update-mime-database', text)
-                for forbidden in ('pbi-linux setup', 'wine ', 'curl ', 'wget ', '/home/', 'settings.json'):
+                for forbidden in ('pbi-linux install', 'pbi-linux reinstall', 'wine ', 'curl ', 'wget ', '/home/', 'settings.json'):
                     self.assertNotIn(forbidden, text)
 
     def test_stage_installs_launcher_and_resources_without_user_profile(self):

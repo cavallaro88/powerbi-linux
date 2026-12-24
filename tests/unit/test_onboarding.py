@@ -49,7 +49,7 @@ class GuidedSetupTests(unittest.TestCase):
         (self.root / 'packaging/setup.json').write_text(json.dumps(self.manifest))
 
     def args(self, *options):
-        return cli.parser().parse_args(['setup', *options])
+        return cli.parser().parse_args(['install', *options])
 
     def local(self, *options):
         return self.args('--installer', str(self.payload), '--runtime', str(self.payload),
@@ -60,7 +60,7 @@ class GuidedSetupTests(unittest.TestCase):
         def download(*args):
             self.assertIn('several minutes', output.getvalue())
             self.assertIn('without terminal output', output.getvalue())
-            self.assertIn('does not by itself mean setup has frozen', output.getvalue())
+            self.assertIn('Keep this window open', output.getvalue())
             return self.payload
         with contextlib.redirect_stdout(output), patch.object(onboarding.assets, 'download', side_effect=download):
             onboarding.prepare(self.paths, self.args('--accept-license'))
@@ -134,6 +134,31 @@ class GuidedSetupTests(unittest.TestCase):
                 with self.assertRaisesRegex(common.Error, 'together'):
                     onboarding.prepare(self.paths, self.args(*options))
                 download.assert_not_called()
+
+    def test_versions_lists_the_active_version_and_installation_choices_offline(self):
+        self.install('1.0.0', self.sha)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), patch.object(onboarding.assets, 'download') as download:
+            self.assertEqual(cli.main(['versions']), 0)
+        self.assertIn('Installed Power BI Desktop: 2.158.1177.0', output.getvalue())
+        self.assertIn('2.158.1177.0  default download', output.getvalue())
+        self.assertIn('2.161.732.0  your Microsoft installer', output.getvalue())
+        download.assert_not_called()
+
+    def test_version_selection_rejects_wrong_or_missing_inputs_before_downloading(self):
+        for options in (['9.99'], ['2.161.732.0'], ['2.161.732.0', '--installer', str(self.payload)]):
+            with self.subTest(options=options), patch.object(onboarding.assets, 'download') as download:
+                with self.assertRaises(common.Error):
+                    onboarding.prepare(self.paths, self.args(*options))
+                download.assert_not_called()
+
+    def test_old_installation_is_refused_before_a_runtime_update_even_with_published(self):
+        common.atomic_json(self.paths.active, {'schema': 1})
+        with patch.object(onboarding.assets, 'download') as download:
+            with self.assertRaisesRegex(common.Error, 'pbi-linux reinstall'):
+                onboarding.update_inputs(self.paths, self.update_args('--published'))
+        download.assert_not_called()
+        self.assertEqual(common.read_json(self.paths.active), {'schema': 1})
 
     def test_wrong_local_installer_rejected_before_runtime_download(self):
         bad = self.root / 'newer.exe'
@@ -211,16 +236,9 @@ class GuidedSetupTests(unittest.TestCase):
         with patch.object(cli, 'Paths', return_value=self.paths), \
                 patch.object(onboarding, 'prepare', return_value=resolved) as prepare, \
                 patch.object(provision, 'setup') as setup:
-            self.assertEqual(cli.main(['setup', '--accept-license']), 0)
+            self.assertEqual(cli.main(['install', '--accept-license']), 0)
         self.assertIsNone(prepare.call_args.args[1].runtime)
         setup.assert_called_once_with(self.paths, resolved)
-
-    def test_foreign_recipe_is_rejected_before_profile_snapshot(self):
-        runtime = self.root / 'runtime-input'
-        runtime.mkdir()
-        common.atomic_json(runtime / 'runtime.json', {'sources': {'powerbi': {'version': 'new-unsupported'}}})
-        with self.assertRaisesRegex(common.Error, 'recipe differs'):
-            provision.require_recipe({}, runtime)
 
     def test_interrupted_setup_reports_how_to_resume_without_traceback(self):
         error = io.StringIO()
@@ -228,20 +246,9 @@ class GuidedSetupTests(unittest.TestCase):
                 patch.object(onboarding, 'prepare', return_value=self.local('--accept-license')), \
                 patch.object(provision, 'setup', side_effect=KeyboardInterrupt), \
                 contextlib.redirect_stderr(error):
-            self.assertEqual(cli.main(['setup', '--accept-license']), 130)
+            self.assertEqual(cli.main(['install', '--accept-license']), 130)
         self.assertIn('same inputs to resume', error.getvalue())
         self.assertNotIn('Traceback', error.getvalue())
-
-    def test_legacy_profile_and_recorded_version_survive_activation(self):
-        runtime = self.paths.data / 'runtimes/legacy'
-        runtime.mkdir(parents=True)
-        common.atomic_json(runtime / 'runtime.json', {'sources': {'powerbi': self.lock['powerbi']}})
-        provision.require_recipe({}, runtime)
-        prefix = self.paths.data / 'profiles/fixture'
-        provision.activate(self.paths, prefix, runtime, {}, self.sha)
-        metadata = common.read_json(self.paths.active)
-        self.assertEqual(metadata['powerbi_version'], self.lock['powerbi']['version'])
-        self.assertEqual(metadata['recipe_id'], 'powerbi-' + self.lock['powerbi']['version'])
 
     def update_args(self, *options):
         return cli.parser().parse_args(['update', *options])
@@ -283,11 +290,13 @@ class GuidedSetupTests(unittest.TestCase):
                 '--runtime', str(self.payload), '--runtime-sha256', 'a' * 64))
 
     def install(self, version, sha):
-        runtime = self.root / 'runtimes' / sha
+        runtime = self.paths.data / 'runtimes' / sha
         runtime.mkdir(parents=True, exist_ok=True)
         (runtime / 'runtime.json').write_text(json.dumps({'version': version}))
         self.paths.data.mkdir(parents=True, exist_ok=True)
-        self.paths.active.write_text(json.dumps({'runtime': str(runtime), 'runtime_sha256': sha}))
+        self.paths.active.write_text(json.dumps({'schema': 2, 'prefix': str(self.paths.data / 'profiles/test'),
+                                                     'runtime': str(runtime), 'runtime_sha256': sha, 'patches': {},
+                                                     'powerbi_version': self.lock['powerbi']['version']}))
 
     def test_update_does_not_replace_a_newer_or_local_runtime_unasked(self):
         # The published runtime here is 1.0.0. A local build can carry corrections

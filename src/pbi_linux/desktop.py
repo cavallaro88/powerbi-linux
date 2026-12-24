@@ -3,9 +3,8 @@ import os
 import configparser
 from pathlib import Path
 import shutil
-import shlex
 import subprocess
-from .common import atomic_json, read_json
+from .common import Error, atomic_json, read_json
 from . import icons
 from .provision import resource_root
 
@@ -41,62 +40,7 @@ def refresh_icon(paths, installation=None):
         return
 
 
-def remove_legacy_wine_entries(paths):
-    """Remove only Wine-generated launchers pointing into our profile tree.
-
-    Older recipes let winemenubuilder export entries for temporary snapshots.
-    Keep launchers for other prefixes and MIME definitions with other users.
-    """
-    data=paths.data.parent
-    apps=data/'applications'
-    candidates=list(apps.glob('wine-extension-*.desktop'))+list(apps.glob('wine-protocol-*.desktop'))
-    candidates+=list((apps/'wine').rglob('*.desktop'))
-    removed=[]
-    mime_candidates=set()
-    for file in candidates:
-        if file.is_symlink():
-            continue
-        parser=configparser.ConfigParser(interpolation=None,strict=False)
-        parser.optionxform=str
-        try:
-            parser.read(file)
-            command=shlex.split(parser.get('Desktop Entry','Exec',fallback=''))
-        except (OSError,ValueError,configparser.Error):
-            continue
-        prefixes=[value.split('=',1)[1] for value in command if value.startswith('WINEPREFIX=')]
-        if not any(Path(value).is_absolute() and Path(value).resolve().is_relative_to((paths.data/'profiles').resolve())
-                   for value in prefixes):
-            continue
-        mime_candidates.update(value for value in parser.get('Desktop Entry','MimeType',fallback='').split(';')
-                               if value.startswith('application/x-wine-extension-'))
-        removed.append(str(file.relative_to(data)))
-        file.unlink()
-    search=[apps]
-    search.extend(Path(base)/'applications' for base in os.environ.get('XDG_DATA_DIRS','/usr/local/share:/usr/share').split(':')
-                  if base and Path(base).is_absolute() and Path(base)!=data)
-    referenced=set()
-    if mime_candidates:
-        for directory in search:
-            for file in directory.rglob('*.desktop'):
-                parser=configparser.ConfigParser(interpolation=None,strict=False)
-                try:
-                    parser.read(file)
-                    referenced.update(parser.get('Desktop Entry','MimeType',fallback='').split(';'))
-                except (OSError,UnicodeError,configparser.Error):
-                    continue
-        for mime in mime_candidates-referenced:
-            extension=mime.removeprefix('application/x-wine-extension-')
-            if not extension or not extension.isalnum():
-                continue
-            file=data/'mime/packages'/('x-wine-extension-'+extension+'.xml')
-            if file.is_file() and not file.is_symlink():
-                file.unlink()
-                removed.append(str(file.relative_to(data)))
-    return removed
-
-
 def integrate(paths, make_default=False):
-    remove_legacy_wine_entries(paths)
     data = paths.data.parent
     files = [(resource_root()/'packaging'/DESKTOP_ID, data/'applications'/DESKTOP_ID),
              (resource_root()/'packaging/powerbi-linux.xml', data/'mime/packages/powerbi-linux.xml'),
@@ -119,12 +63,16 @@ def integrate(paths, make_default=False):
 
 
 def remove(paths):
-    remove_legacy_wine_entries(paths)
     config = paths.config/'desktop.json'
-    saved = read_json(config) if config.exists() else {'defaults':{}}
+    try:
+        saved = read_json(config).get('defaults', {}) if config.exists() else {}
+    except (Error, AttributeError):
+        saved = {}
+    if not isinstance(saved, dict):
+        saved = {}
     if shutil.which('xdg-mime'):
         for mime in MIMES:
-            previous=saved['defaults'].get(mime,'')
+            previous=saved.get(mime,'')
             current = subprocess.run(['xdg-mime', 'query', 'default', mime], text=True, capture_output=True).stdout.strip()
             if current == DESKTOP_ID and previous and previous != DESKTOP_ID:
                 subprocess.run(['xdg-mime', 'default', previous, mime], check=True)

@@ -1,59 +1,70 @@
-.TH PBI-LINUX 1 "October 2026" "Power BI Linux 0.1.0" "User Commands"
+.TH PBI-LINUX 1 "December 2026" "Power BI Linux 0.1.0-22" "User Commands"
 .SH NAME
-pbi-linux \- community Power BI Desktop installation and launcher
+pbi-linux \- install and run Power BI Desktop on Linux
 .SH SYNOPSIS
 .B pbi-linux
 .I command
 .RI [ options ]
 .SH DESCRIPTION
-Manage a dedicated per-user installation of Microsoft Power BI Desktop using
-this project's versioned Wine runtime. Installing the Linux package does not
-install Microsoft software. Ubuntu 24.04/26.04 and Debian 13 are experimental;
-Fedora 44 remains the tested baseline. Native Wayland, a systemd user session
-and a suitable Vulkan driver are required.
+Run these commands as your normal user after installing the Linux launcher package.
+Desktop uses a dedicated Wine installation on x86_64 with Wayland, Vulkan graphics
+and a working systemd user session.
 .SH COMMANDS
 .TP
-.B setup
-Download verified components and prepare Desktop after terms acceptance.
-Use setup --help for local-file options.
+.B versions
+Show the active Desktop version, the default download and supported versions
+that need a local installer.
+.TP
+.B install
+Download and install the default Desktop after accepting the terms.
+Supply an optional version and \fB\-\-installer\fR \fIFILE\fR to install
+a supported Microsoft x64 installer and check that it matches that version.
 .TP
 .BI "open " [report]
 Open Desktop or a PBIX, PBIP or PBIR file.
 .TP
-.B stop
-Force a stuck Desktop to quit: stop this installation's session and any Wine
-processes left in its profile. Unsaved changes are lost.
-.TP
-.B doctor
-Check dependencies and installation integrity. Use --json for structured output.
-.TP
-.B profile
-Show optional user-controlled resource settings; use profile --help to change them.
-The Linux package does not select a resource preset.
-.TP
 .B update
-Activate the published runtime, preserving the managed installation contract.
-An installed runtime that is newer or was built locally is kept unless
---published is given; --runtime with --runtime-sha256 activates a local archive.
+Update the Linux compatibility runtime and fixes for the installed Desktop version.
+Use \fB\-\-published\fR to replace a newer or locally built runtime with the
+published one. For a local archive, use \fB\-\-runtime\fR \fIFILE\fR and
+\fB\-\-runtime\-sha256\fR \fIHASH\fR.
 .TP
 .B repair
-Repair the existing profile in place, without a full-prefix copy or rollback.
+Reapply the launcher's fixes to the installed Desktop using its current runtime.
+.TP
+.B reinstall
+Start a clean installation of the default Desktop or supply a version and \fB\-\-installer\fR
+\fIFILE\fR to switch versions. Copy reports and other files out of the managed
+installation first. Reinstall removes profiles, saved sign-ins, settings, working
+caches and logs. Verified downloads can be reused. Use \fB\-\-yes\fR to confirm removal in scripts. License acceptance
+is separate.
 .TP
 .B uninstall
-Remove per-user desktop integration while preserving managed data.
-The separate --purge option deletes managed installations, settings, caches and logs.
+Remove Desktop, its menu entry, its download cache and all managed user data.
+Copy files you need outside the installation before confirming. Type uninstall
+when prompted, or pass \fB\-\-yes\fR to confirm deletion in scripts. Remove the
+Linux launcher separately through your package manager.
+.TP
+.B doctor
+Check dependencies and the installation. Use \fB\-\-json\fR for structured output.
+.TP
+.B stop
+Force a stuck Desktop to quit. Unsaved changes are lost.
+.TP
+.B profile
+Show or set memory, swap, CPU and browser limits for the next session.
 .TP
 .B connector
-Inspect or install optional managed database providers; use connector --help.
+Inspect or install optional database providers.
+.TP
+.B \-\-version
+Print the version of the Linux launcher.
+.SH UPGRADING FROM AN EARLIER RELEASE
+This launcher uses a new installation format. Close Desktop, back up your projects
+outside the installation folders and use reinstall for a clean start. Installing
+the launcher package alone leaves user files in place.
 .SH FILES
-User state follows XDG data, config, cache and state directories.
-Package removal does not delete these user files.
-.SH NOTES
-Microsoft does not support this community installation. Keep report backups.
-Repair and update modify the existing installation without snapshots.
-An interruption or failure can require repair or reinstallation; no automatic
-rollback is available. The legacy rollback command reports that it is unavailable.
-A successful diagnostic does not certify all reports or connectors.
+Desktop data, preferences, caches and logs use the user's XDG directories.
 .SH SEE ALSO
-.BR pbi-linux " --help"
-and /usr/share/powerbi-linux/docs/user/debian-ubuntu.md.
+.BR pbi-linux " \-\-help"
+and /usr/share/powerbi-linux/docs/user/README.md.

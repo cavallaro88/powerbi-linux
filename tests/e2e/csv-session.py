@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'src'))
 from pbi_linux.common import Paths, Error
 from pbi_linux.provision import active
-from pbi_linux.launch import UNIT
+from pbi_linux.launch import session_unit
 import argparse, contextlib, urllib.request
 from types import SimpleNamespace
 from websocket import create_connection
@@ -42,6 +42,7 @@ if a.save_report:
   parser.error('save-report must be a new PBIX path')
  a.save_report.parent.mkdir(parents=True,exist_ok=True)
 paths=Paths();installation=active(paths)
+unit = session_unit(paths.data)
 prefix,runtime=Path(installation['prefix']),Path(installation['runtime'])
 csv_path='Z:'+str(a.csv.resolve()).replace('/','\\')
 table=a.csv.stem
@@ -309,15 +310,15 @@ def save_report(destination):
 
 signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
 try:
-    if d.run(['systemctl', '--user', 'is-active', '--quiet', UNIT], 2).returncode == 0:
+    if d.run(['systemctl', '--user', 'is-active', '--quiet', unit], 2).returncode == 0:
         raise RuntimeError('Existing session: close it before diagnosing')
     launch = d.run([sys.executable,'-m','pbi_linux','open','--diagnostics'], 80, env)
     (out / 'launch.log').write_text(launch.stdout)
     if launch.returncode:
         raise RuntimeError('Launch failed')
     owned = True
-    invocation = d.run(['systemctl', '--user', 'show', UNIT, '-p', 'InvocationID', '--value'], 2).stdout.strip()
-    group = Path('/sys/fs/cgroup' + d.run(['systemctl', '--user', 'show', UNIT, '-p', 'ControlGroup', '--value'], 2).stdout.strip())
+    invocation = d.run(['systemctl', '--user', 'show', unit, '-p', 'InvocationID', '--value'], 2).stdout.strip()
+    group = Path('/sys/fs/cgroup' + d.run(['systemctl', '--user', 'show', unit, '-p', 'ControlGroup', '--value'], 2).stdout.strip())
     deadline = time.monotonic() + 90
     report = None
     while time.monotonic() < deadline:
@@ -477,10 +478,10 @@ finally:
             pass
     if owned:
         try:
-            d.run(['systemctl', '--user', 'stop', UNIT], 35)
+            d.run(['systemctl', '--user', 'stop', unit], 35)
         except subprocess.TimeoutExpired:
-            d.run(['systemctl', '--user', 'kill', '--kill-whom=all', '--signal=KILL', UNIT], 2)
-        journal = d.run(['journalctl', '--user', '--no-pager','-u',UNIT,'--since','@'+str(int(started_wall)),'-n','200'], 5)
+            d.run(['systemctl', '--user', 'kill', '--kill-whom=all', '--signal=KILL', unit], 2)
+        journal = d.run(['journalctl', '--user', '--no-pager','-u',unit,'--since','@'+str(int(started_wall)),'-n','200'], 5)
         (out / 'journal.log').write_text(journal.stdout)
     (out / 'result.json').write_text(json.dumps({
         'failure': failure, 'runtime_sha256':installation['runtime_sha256'], 'entry':a.entry, 'csv_path': csv_path, 'table': table, 'loaded': loaded,

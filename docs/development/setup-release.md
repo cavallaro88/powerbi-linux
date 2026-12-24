@@ -31,9 +31,9 @@ keeps the published runtime 0.1.5 pin.
 ## Preparing a release
 
 1. Validate the exact Power BI installer and adapt the guarded local patches. Keep
-   the previous supported recipe usable for existing profiles. Do not just replace
-   old assembly hashes with new ones. The [2.160 assessment](../reference/powerbi-2.160.md)
-   records the current exact installer and bounded native validation.
+   each supported build available for a clean installation from its original
+   installer. The [2.161 assessment](../reference/powerbi-2.161.md) records the
+   exact installer and the scope of the native test.
 2. Complete a full runtime build using the reviewed sources and build receipt.
    Package under a new immutable runtime version. Retain sources, notices and
    toolchain provenance; see [build](build.md).
@@ -46,7 +46,7 @@ keeps the published runtime 0.1.5 pin.
    hashes. Until the assets are available, keep `status: pending`.
 5. Set the verified fixed URLs and checksums, then set `status: ready`. Build the
    matching RPM and source RPM. Validate the RPM from an empty Fedora 44 Wayland
-   user installation using only `pbi-linux setup`; also test explicit local inputs,
+   user installation using only `pbi-linux install`; also test explicit local inputs,
    interrupted setup, in-place maintenance failure and successful retry. Publish the paired beta and update the
    recommended release links only after those checks pass.
 
@@ -57,11 +57,11 @@ automatic setup; that gap is tracked in its release notes and in
 An installed RPM pins one download selection. Future Desktop versions require a
 new reviewed recipe and package; `update` activates the published runtime or an
 explicitly supplied archive.
-Installed metadata records `powerbi_version` and `recipe_id`; older installations
-are identified from their runtime's Power BI source record. The CLI retains exact
-2.158, 2.159 and 2.160 recipes. Local installers select by their complete SHA-256; repair
-and runtime changes preserve the installed application version. Unregistered or
-inconsistent recipe identities are rejected before modifying the maintenance profile.
+The current installation record (schema 2) stores the installed Desktop version
+in `powerbi_version`. Local installers select by their complete SHA-256. Repair
+and runtime updates keep that version. Older installation records require a
+clean reinstall. Run `pbi-linux versions` for the list from this launcher's
+build catalog.
 
 Native QA installations isolate XDG data/config/cache/state and derive distinct
 session sockets, locks and systemd service names from the data directory. Keep
@@ -72,12 +72,12 @@ copy-on-write upgrade test does not count as the clean-install release gate.
 
 ## Terminal behavior
 
-Without local inputs, `setup` uses the validated manifest. It shows components and
+Without local inputs, `install` uses the validated manifest. It shows components and
 versions, then asks for license acceptance on a terminal. Refusal, EOF or an
 unavailable release exits before provisioning. Non-interactive use requires
 `--accept-license`. Explicit `--runtime` requires `--runtime-sha256`; supplied
 installers and prerequisites must match the pinned checksums. Existing profiles
-are directed to open/repair/update before any downloads.
+require an explicit clean reinstall to switch versions.
 
 Downloads show progress, verify cached content, reject insecure redirects and
 remove partial files after failure. Repeating setup retries incomplete downloads
