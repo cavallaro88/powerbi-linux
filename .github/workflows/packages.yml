@@ -148,9 +148,11 @@ jobs:
       - name: Install the package with its dependencies and remove it
         working-directory: build/arch
         run: |
-          pacman -U --noconfirm ./*.pkg.tar.zst
+          # The minimal container excludes manual pages. Install the complete package.
+          pacman-conf | sed '/^NoExtract = /d' > /tmp/pacman-package.conf
+          pacman --config /tmp/pacman-package.conf -U --noconfirm ./*.pkg.tar.zst
           pbi-linux --version
-          pacman -Qkk powerbi-linux
+          pacman --config /tmp/pacman-package.conf -Qkk powerbi-linux
           desktop-file-validate /usr/share/applications/powerbi-linux.desktop
           pacman -R --noconfirm powerbi-linux
           test ! -e /usr/bin/pbi-linux
