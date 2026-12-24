@@ -75,7 +75,11 @@ jobs:
       github.event.workflow_run.head_branch == 'main' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    container: fedora:44
+    strategy:
+      fail-fast: false
+      matrix:
+        fedora: [44, 45]
+    container: fedora:${{ matrix.fedora }}
     timeout-minutes: 20
     env:
       PBI_PACKAGE_BUILD_TESTS: '1'
@@ -106,7 +110,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: rpm-fedora44-${{ github.event.workflow_run.head_sha }}
+          name: rpm-fedora${{ matrix.fedora }}-${{ github.event.workflow_run.head_sha }}
           path: |
             build/rpm/RPMS/noarch/*.rpm
             build/rpm/SRPMS/*.rpm
@@ -114,5 +118,46 @@ jobs:
             build/check-product/packages/*.json
             build/check-product/packages/*.xml
             build/check-product/packages/*.log
+          if-no-files-found: error
+          retention-days: 14
+  arch:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    timeout-minutes: 25
+    steps:
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm --needed git python desktop-file-utils
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Build from the merged checkout as an unprivileged user
+        run: |
+          useradd -m builder
+          cp -a "$GITHUB_WORKSPACE" /home/builder/project
+          chown -R builder:builder /home/builder/project
+          cd /home/builder/project/packaging/arch
+          runuser -u builder -- makepkg --nodeps
+          mkdir -p "$GITHUB_WORKSPACE/build/arch"
+          cp *.pkg.tar.zst "$GITHUB_WORKSPACE/build/arch/"
+      - name: Install the package with its dependencies and remove it
+        working-directory: build/arch
+        run: |
+          pacman -U --noconfirm ./*.pkg.tar.zst
+          pbi-linux --version
+          pacman -Qkk powerbi-linux
+          desktop-file-validate /usr/share/applications/powerbi-linux.desktop
+          pacman -R --noconfirm powerbi-linux
+          test ! -e /usr/bin/pbi-linux
+          sha256sum ./*.pkg.tar.zst > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arch-x86_64-${{ github.event.workflow_run.head_sha }}
+          path: build/arch/
           if-no-files-found: error
           retention-days: 14

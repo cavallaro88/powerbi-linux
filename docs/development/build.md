@@ -134,11 +134,11 @@ Distribute the checksum and matching [source export](#corresponding-source) with
 the DEB; signing and repository publication remain separate release operations.
 See [experimental installation and scope](../user/debian-ubuntu.md).
 
-## Experimental Arch package
+## Arch package
 
 `packaging/arch/PKGBUILD` packages the checkout that contains it: the CLI,
 recipes and desktop integration, with no runtime binary, Microsoft installer or
-prefix. It is not published and has no AUR entry.
+prefix. The release includes the binary package.
 
 ```bash
 cd packaging/arch
@@ -151,7 +151,7 @@ untracked files in the checkout stay out and a checkout on a filesystem without
 Unix modes builds the same package. It needs a Git checkout. `namcap` reports the `$startdir` reference
 (the recipe deliberately packages its own checkout) and dependencies it cannot
 see because the runtime loads them, not the Python sources. See
-[experimental installation and scope](../user/arch.md).
+[Arch installation guide](../user/arch.md).
 
 makepkg leaves `pkg/`, `src/` and the built package beside the PKGBUILD. The DEB,
 RPM and source export builders copy directories instead of asking Git (an

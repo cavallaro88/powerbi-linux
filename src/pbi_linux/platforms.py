@@ -24,11 +24,13 @@ def status(info=None):
     info = release() if info is None else info
     name, version = info.get('ID', ''), info.get('VERSION_ID', '')
     if name == 'fedora':
-        return True, 'Fedora 44 is the tested target; other Fedora releases are experimental'
+        if version in ('44', '45'):
+            return True, 'Fedora ' + version
+        return True, 'Fedora ' + (version or '(unknown version)') + ' is experimental'
     if (name, version) in (('ubuntu', '24.04'), ('ubuntu', '26.04'), ('debian', '13')):
-        return True, name.capitalize() + ' ' + version + ' is experimental; compatibility is not certified'
+        return True, name.capitalize() + ' ' + version + ' is experimental'
     if name in ARCH:
-        return True, ARCH[name] + ' is experimental (rolling release); compatibility is not certified'
+        return True, ARCH[name]
     detected = info.get('PRETTY_NAME') or (name + ' ' + version).strip() or 'unknown distribution'
     return False, 'Detected ' + detected + '. Targets: ' + TARGETS
 
@@ -36,8 +38,8 @@ def status(info=None):
 # Rolling releases have no VERSION_ID to pin. Other Arch derivatives are not
 # accepted through ID_LIKE; each needs its own native evidence.
 ARCH = {'arch': 'Arch Linux', 'omarchy': 'Omarchy'}
-TARGETS = ('Fedora 44; experimental Ubuntu 24.04 / 26.04, Debian 13 and '
-           'Arch Linux / Omarchy; x86_64 / Wayland')
+TARGETS = ('Fedora 44/45, Arch Linux and Omarchy (x86_64 / Wayland). '
+           'Experimental: Ubuntu 24.04/26.04 and Debian 13')
 
 
 def ntlm_help():

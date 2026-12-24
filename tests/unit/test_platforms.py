@@ -23,7 +23,10 @@ class DesktopTargets(unittest.TestCase):
                 self.assertIn('experimental', detail.lower())
 
     def test_existing_fedora_support_is_preserved(self):
-        for version in ('44', '43', ''):
+        for version in ('44', '45'):
+            self.assertEqual(platforms.status({'ID': 'fedora', 'VERSION_ID': version}),
+                             (True, 'Fedora ' + version))
+        for version in ('43', ''):
             self.assertTrue(platforms.status({'ID':'fedora', 'VERSION_ID':version})[0])
 
     def test_unlisted_deb_versions_remain_rejected(self):
@@ -31,13 +34,13 @@ class DesktopTargets(unittest.TestCase):
                               ('ubuntu', ''), ('debian', 'testing')):
             self.assertFalse(platforms.status({'ID': name, 'VERSION_ID': version})[0])
 
-    def test_arch_targets_are_explicitly_experimental(self):
+    def test_arch_targets_are_supported_by_name(self):
         for text in ('ID=arch\nPRETTY_NAME="Arch Linux"',
                      'ID=omarchy\nID_LIKE=arch\nVERSION_ID="4.5.0"\nPRETTY_NAME="Omarchy"'):
             with self.subTest(text=text):
                 accepted, detail = platforms.status(platforms.release(text))
                 self.assertTrue(accepted)
-                self.assertIn('experimental', detail.lower())
+                self.assertEqual(detail, platforms.release(text)['PRETTY_NAME'])
 
     def test_other_arch_derivatives_are_not_accepted_by_ancestry(self):
         for text in ('ID=manjaro\nID_LIKE=arch', 'ID=endeavouros\nID_LIKE=arch',
