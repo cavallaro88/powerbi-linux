@@ -1,12 +1,6 @@
 # Product roadmap
 
-The development preview is scoped to Fedora 44 x86_64 and native Wayland.
-
-- Complete the [guided setup release contract](setup-release.md): the terminal
-  flow and pinned download selection are implemented, but published runtime
-  binaries with exact-artifact evidence remain pending. Review and adapt the new
-  Power BI recipe using the [2.159 assessment](../reference/powerbi-2.159.md) before
-  enabling its download; preserve maintenance of existing 2.158 installations.
+The current platform and package list is in the [installation guide](../../README.md#install).
 
 - Provision a dedicated graphical QA installation and orchestrate unattended
   compositor input, modal/dropdown checks, real Desktop Save and independent
@@ -40,15 +34,8 @@ The development preview is scoped to Fedora 44 x86_64 and native Wayland.
   Port related high-priority rendering/monitor fixes only with native evidence.
 - Revalidate the full compatibility matrix for each new runtime checksum,
   including large-model complexity, multiple documents and prolonged sessions.
-- Versioned [RPM prereleases and source-only runtime history](../releases.md) are indexed
-  on GitHub. Establish public distribution, a private security reporting channel,
-  signing policy, certified runtime binaries and validated Fedora notifications.
+- Establish a package signing policy.
 - Expand cache regression coverage to additional synthetic populated models and
   partition/schema changes. Automatic versioned backup/rotation is not implemented.
 
-A GUI, other distributions, X11, Flatpak and AppImage are outside this release.
-Future Arch, Debian and Ubuntu support is scoped in the
-[multi-distribution proposal](multi-distro-plan.md); it does not enable or certify
-those targets for the current release.
-Keep CLI, runtime recipes and tests together until separate versioning solves a
-concrete maintenance problem. The CLI remains the interface for any future GUI.
+X11, Flatpak and AppImage remain outside this release.

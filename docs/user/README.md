@@ -11,4 +11,4 @@
 | Connect to a database | [Connectors](connectors.md) |
 | Change memory or CPU limits | [Resource settings](resources.md) |
 
-[Release downloads](../releases.md) · [Technical reference and test results](../reference/README.md)
+[Download 0.1.0-22 beta](https://github.com/cavallaro88/powerbi-linux/releases/tag/v0.1.0-22) · [Technical reference](../reference/README.md)

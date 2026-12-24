@@ -1,6 +1,6 @@
 # Optional resource settings
 
-Starting with RPM **0.1.0-2**, the default is `unlimited`: no project RAM/swap
+The default is `unlimited`: no project RAM/swap
 ceiling or CPU quota. WebView2/V8 chooses its heap policy. The project supplies
 no old-space cap, renderer process ceiling or economy browser flags. Operating
 system, browser and hardware limits still apply. ANGLE/D3D11 and composition
@@ -53,6 +53,3 @@ preset. `pbi-linux profile unlimited` clears caps and economy settings together.
 A clean reinstall starts with the default settings. Save any custom limits you
 want and reapply them afterwards. If the launcher reports an unknown settings
 format, reset it with `pbi-linux profile unlimited`.
-
-Earlier synthetic refresh, save and two-hour tests used bounded profiles. See
-the [runtime test guide](../development/runtime-testing.md) for the test scope.

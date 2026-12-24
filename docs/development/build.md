@@ -114,7 +114,7 @@ python3 tools/build-deb.py --local
 python3 tools/build-deb.py --stage-only /path/to/new-staging-directory
 ```
 
-Outputs are `build/deb/powerbi-linux_0.1.0-21~experimental1_amd64.deb` and its
+Outputs are `build/deb/powerbi-linux_0.1.0-22~experimental1_amd64.deb` and its
 `.deb.sha256`. Existing artifacts are not overwritten: change the version in
 `packaging/debian/control` or use a fresh `--output` directory. The builder does
 not claim byte-identical reproducibility. It runs no tests implicitly; run the

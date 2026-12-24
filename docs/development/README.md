@@ -2,13 +2,13 @@
 
 | Task | Guide |
 |---|---|
-| Build the RPM, experimental DEB or runtime | [Build](build.md) |
+| Build a launcher package or the Wine runtime | [Build](build.md) |
 | Understand the components | [Architecture](architecture.md) |
 | Run repeatable checks | [Automated QA](automated-qa.md) |
 | Review CI and post-merge package delivery | [CI/CD policy](ci-cd.md) |
 | Validate a runtime candidate | [Runtime acceptance](runtime-testing.md) |
 | Review pending work | [Roadmap](roadmap.md) |
-| Plan Arch, Debian and Ubuntu support | [Multi-distribution proposal](multi-distro-plan.md) |
+| Read the original distribution plan | [Multi-distribution proposal](multi-distro-plan.md) |
 | Review initial multi-distribution probes | [Container preflight](multi-distro-preflight.md) |
 | Prepare guided installation downloads | [Setup release contract](setup-release.md) |
 

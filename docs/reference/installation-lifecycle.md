@@ -1,8 +1,6 @@
 # Installation and lifecycle
 
-The tested target is Fedora 44 x86_64 on native Wayland; [Ubuntu/Debian DEBs](../user/debian-ubuntu.md) and the [Arch source package](../user/arch.md) are experimental. Install the RPM with DNF, the DEB with APT or the Arch package with pacman so dependencies are resolved. `samba-winbind-clients` on Fedora, `winbind` on Debian/Ubuntu and `samba` on Arch supply the local SSPI/NTLM helper; a Winbind daemon is not needed. Install the appropriate Vulkan driver for your GPU separately.
-
-The runtime is built against glibc 2.39 in an Ubuntu build container to provide a conservative ABI baseline. This build choice alone does not certify Ubuntu compatibility.
+Install the [0.1.0-22 beta launcher](https://github.com/cavallaro88/powerbi-linux/releases/tag/v0.1.0-22) with your distribution's package manager. Packages are available for Fedora 44 and 45, Arch Linux and Omarchy, and experimental Debian 13 and Ubuntu 24.04/26.04. The runtime needs x86_64, a native Wayland desktop, Vulkan and a systemd user session.
 
 ## Required inputs
 
@@ -48,10 +46,9 @@ Defaults follow the standard `~/.local/share`, `~/.config`, `~/.cache` and `~/.l
 
 The default installation retains `powerbi-linux-session.service` and the session
 directory above. Separate XDG data directories use an installation-derived suffix
-for their service, socket and locks. Native QA keeps the actual desktop
-`XDG_RUNTIME_DIR` so Wayland and systemd IPC remain reachable.
+for their service, socket and locks.
 
-The validated profile occupies approximately 9 GiB, before the runtime, verified downloads, derived cache and your reports. Repair/update does not copy the complete prefix or retain a previous generation. Downloads, new versioned runtimes and ordinary extraction/cache still need free space. Check the filesystem containing your XDG directories before maintenance. A small package download does not represent the size of the installed Microsoft application.
+The profile occupies approximately 9 GiB, before the runtime, verified downloads, derived cache and your reports. Repair/update does not copy the complete prefix or retain a previous generation. Downloads, new versioned runtimes and ordinary extraction/cache still need free space. Check the filesystem containing your XDG directories before maintenance. A small package download does not represent the size of the installed Microsoft application.
 
 ## Maintenance
 
@@ -88,28 +85,4 @@ profiles, settings, runtimes, cached downloads and logs. Reports stored in these
 directories are deleted too. Remove the Linux launcher package separately using
 the distribution's package manager.
 
-RPM 0.1.0-2 defaults to no project RAM/swap limits or CPU quota, automatic WebView2 heap and standard browser settings. `pbi-linux profile` shows the policy; `pbi-linux profile unlimited` resets it. Optional flags include `--memory-max`, `--swap-max`, `--cpu-quota`, `--webview-heap`, `--renderer-process-limit` and `--browser-mode`. The older `normal` (6G/2G) and `large` (10G/4G) profiles remain explicit economy presets. Changes apply to the next session after closing all windows. Read [resource settings](../user/resources.md) for examples.
-
-Setup/repair with RPM 6 enables **Use my default web browser** for authentication.
-For an existing profile, enable it under **File → Options and settings → Options
-→ Global → Security → Authentication Browser**, then restart Desktop. A repair
-is unnecessary merely to change this preference. The email patch check
-in doctor does not certify browser selection or a signed-in account. See
-[sign-in](../user/sign-in.md) for the tested scope.
-
-Database providers are optional and separate from Microsoft account sign-in.
-For MySQL, close Desktop and use `pbi-linux connector install mysql --accept-license`
-after reading the [connector instructions and licenses](../user/connectors.md). Status and
-doctor verify the managed files. RPM 7 includes this CLI and the source-list
-layout correction. An existing external provider is detected and not overwritten.
-
-RPM 7 setup/repair also disables Desktop's update notifications using Microsoft's
-documented option. An RPM-only upgrade does not change that existing profile
-setting. See [update policy](../user/updates.md); the current runtime update command does
-not update Desktop. A separate desktop notification announces newer recommended launcher releases.
-
-RPM 11 adds the [cached-model recipe](model-cache.md) and [original local app
-icon](app-icon.md). Its `cache-restore` doctor check distinguishes an older profile
-from an updated one. An RPM upgrade updates CLI/source recipes, not existing
-Windows assemblies. Profiles already updated by validated local maintenance do
-not need another repair; the original icon refreshes on the next managed launch.
+Resource settings, optional database providers and sign-in are managed separately. [Resources](../user/resources.md) · [Connectors](../user/connectors.md) · [Sign-in](../user/sign-in.md)
