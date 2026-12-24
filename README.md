@@ -21,7 +21,7 @@ pbi-linux open ~/Documents/Sales.pbix
 
 ## Choose a Desktop version
 
-**In the [0.1.0-22 preview](docs/releases/v0.1.0-22.md)**, use the new launcher. To try it from this checkout, run `export PATH="$PWD/packaging:$PATH"` from the repository root. Use the same terminal for these commands and for `pbi-linux open`.
+**In the [0.1.0-22 beta](docs/releases/v0.1.0-22.md)**, use the new launcher. To try it from this checkout, run `export PATH="$PWD/packaging:$PATH"` from the repository root. Use the same terminal for these commands and for `pbi-linux open`.
 
 **Upgrading from 0.1.0-21 or earlier?** This launcher uses a new installation format. Back up your projects and [reinstall Desktop](docs/user/updates.md#switch-versions-or-start-fresh). Updating the launcher package alone leaves user files in place.
 

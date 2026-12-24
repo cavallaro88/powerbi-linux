@@ -2,7 +2,7 @@
 
 ## 0.1.0 — development
 
-### 0.1.0-22 preview — clean installation required
+### 0.1.0-22 beta — clean installation required
 
 **Breaking change.** Close Desktop and back up your projects outside the managed installation.
 After upgrading the launcher, run `pbi-linux reinstall` to replace an earlier installation.
