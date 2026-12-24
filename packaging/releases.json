@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "repository": "https://github.com/cavallaro88/powerbi-linux",
-  "recommended_preview": "v0.1.0-21",
+  "recommended_preview": "v0.1.0-22",
   "historical_sources": "Reconstructed from original source RPMs/source exports. No private Git history was imported. Archived CI metadata omitted from historical runtime snapshots; RPM 12 points at the reviewed published product commit. Each release's source_commit is this repository's tag commit. Commit identifiers recorded before publication, inside released snapshots and in the published provenance assets, belong to the earlier development history and cannot be resolved here. Alpha releases 1-11 and runtime recipes 0.1.0-0.1.3 were withdrawn from GitHub Releases after publication; their digests are preserved here as the record of the published artifacts.",
   "releases": [
     {
@@ -1072,6 +1072,75 @@
           "name": "SOURCE-PROVENANCE.json",
           "sha256": "f73ecce821258d281b2bbfb44aba49264bc7dc8cf551ba5ee3818e8a4d107798",
           "size": 832
+        }
+      ]
+    },
+    {
+      "component": "rpm",
+      "version": "0.1.0-22",
+      "tag": "v0.1.0-22",
+      "source_commit": "1a6869c62a1f13cc6f9c99f5a7451b86fa737257",
+      "original_date": "2026-12-24",
+      "prerelease": true,
+      "source_only": false,
+      "source_origin": {
+        "kind": "exact-merged-main-source",
+        "name": "powerbi-linux-source-0.1.0-22.tar.gz",
+        "sha256": "e47b67d2b6c9f084a6e6412965f0afa3d22c07103178c1d309167e57c1cfea2a"
+      },
+      "ci_metadata_omitted": [],
+      "notes": "docs/releases/v0.1.0-22.md",
+      "url": "https://github.com/cavallaro88/powerbi-linux/releases/tag/v0.1.0-22",
+      "assets": [
+        {
+          "name": "SHA256SUMS",
+          "sha256": "9ce2fb7b449e71d71877c3c4a029649a39dad8ac1f418fe9194dcd2c03456a2e",
+          "size": 915
+        },
+        {
+          "name": "SOURCE-PROVENANCE.json",
+          "sha256": "30fbd7f37774eee11399d05bf861320ed2c8a8f6e0a6d78ec04da2fd3426d815",
+          "size": 1174
+        },
+        {
+          "name": "package-evidence.json",
+          "sha256": "b9cc5dbfde1737606d44838e9bf7f29b7c30893423ce97cdafd6f9b788c38197",
+          "size": 1024
+        },
+        {
+          "name": "powerbi-linux-0.1.0-22-x86_64.pkg.tar.zst",
+          "sha256": "f2226a1e7f7034ed3a85af11e8afa37fa2eb7b5bc235d7b8b0bd84d788d18f05",
+          "size": 374645
+        },
+        {
+          "name": "powerbi-linux-0.1.0-22.fc44.noarch.rpm",
+          "sha256": "2706c3a7450c41a5b1051f7e7d2847609cd2481dbac6c681d63872880b9c317e",
+          "size": 363340
+        },
+        {
+          "name": "powerbi-linux-0.1.0-22.fc44.src.rpm",
+          "sha256": "cb4ef4ee5a7bbfd4a572b95948ffb9f8a59b1f9ee988fcdfa661df4be24afa78",
+          "size": 598107
+        },
+        {
+          "name": "powerbi-linux-0.1.0-22.fc45.noarch.rpm",
+          "sha256": "c3b9c1b767ae68d3c2032b51c41e1a3eadf8ed44aa2923aa1a19af090aea43e2",
+          "size": 363340
+        },
+        {
+          "name": "powerbi-linux-0.1.0-22.fc45.src.rpm",
+          "sha256": "a39fc406d1c1ebacccdcc1373512f73fd8b338a0b91dc19dc7a1f35df80eb811",
+          "size": 600390
+        },
+        {
+          "name": "powerbi-linux-source-0.1.0-22.tar.gz",
+          "sha256": "e47b67d2b6c9f084a6e6412965f0afa3d22c07103178c1d309167e57c1cfea2a",
+          "size": 586714
+        },
+        {
+          "name": "powerbi-linux_0.1.0-22.experimental1_amd64.deb",
+          "sha256": "c888b720a348c41c4e125538bd10d8ab7f2e293d85c2316151d4c2b32e06d47b",
+          "size": 298952
         }
       ]
     }
