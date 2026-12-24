@@ -106,7 +106,7 @@ layout correction. An existing external provider is detected and not overwritten
 RPM 7 setup/repair also disables Desktop's update notifications using Microsoft's
 documented option. An RPM-only upgrade does not change that existing profile
 setting. See [update policy](../user/updates.md); the current runtime update command does
-not update Desktop, and a Fedora notifier for validated releases remains planned.
+not update Desktop. A separate desktop notification announces newer recommended launcher releases.
 
 RPM 11 adds the [cached-model recipe](model-cache.md) and [original local app
 icon](app-icon.md). Its `cache-restore` doctor check distinguishes an older profile

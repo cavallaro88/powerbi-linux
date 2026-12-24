@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
-from . import __version__, assets, autorecovery, builds, dialog_serializers, options_show, launch, provision, resources, legacy_html, signin, connectors, patches, text_pickers, tooltips, onboarding, platforms
+from . import __version__, assets, autorecovery, builds, dialog_serializers, options_show, launch, provision, resources, legacy_html, signin, connectors, patches, text_pickers, tooltips, onboarding, platforms, release_notice
 from .common import Error, Paths, busy, read_json, check_digest, checksum, atomic_json, digest
 
 
@@ -233,6 +233,7 @@ def main(argv=None):
                       'Any program running here can control Desktop and read what it shows until the '
                       'session ends. Use it only for disposable test reports.', file=sys.stderr)
             launch.open_file(paths, args.file, diagnostics=args.diagnostics)
+            release_notice.schedule(paths)
         elif args.command == 'stop':
             launch.stop(paths)
             print('Power BI has quit.')

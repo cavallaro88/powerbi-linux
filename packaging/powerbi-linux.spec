@@ -16,6 +16,7 @@ Requires:       desktop-file-utils
 Requires:       shared-mime-info
 Requires:       xdg-utils
 Requires:       zenity
+Requires:       libnotify
 Requires:       cabextract
 Requires:       fontconfig
 # Symbol fallback for Geometric Shapes and the other Segoe UI Symbol blocks.

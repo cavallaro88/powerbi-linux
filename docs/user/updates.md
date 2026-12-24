@@ -4,6 +4,8 @@ Close Desktop before maintenance. Back up your PBIX files and complete PBIP proj
 
 ## Update the Linux tools
 
+After you open Desktop from the menu, a report file or `pbi-linux open`, the launcher checks the project's recommended launcher release on GitHub in the background. If a newer version is available, the notification shows both versions. Choose **View release** to see the packages. The launcher makes at most one attempt every 24 hours, including when offline. Opening a report never waits for GitHub.
+
 **Moving from a previous release to this checkout requires a clean installation.** Replacing the Linux package alone leaves user files in place. Follow [Switch versions or start fresh](#switch-versions-or-start-fresh) when crossing that boundary.
 
 For an update within the same installation format, install the new launcher package following the steps for [Fedora](install.md), [Ubuntu or Debian](debian-ubuntu.md), or [Arch Linux or Omarchy](arch.md). Then apply the compatibility fixes and check the result:

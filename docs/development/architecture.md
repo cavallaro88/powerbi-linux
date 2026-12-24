@@ -1,8 +1,8 @@
 # Architecture
 
 Desktop update notifications use the original Microsoft policy and are disabled
-by setup/repair. Versions remain pinned to the compatibility recipe; a native
-validated-release notifier is future work. See [update policy](../user/updates.md).
+by setup/repair. The Linux launcher checks the recommended project release in the
+background after a successful open, at most once every 24 hours. See [update policy](../user/updates.md).
 
 One repository contains the CLI, runtime patches, packaging and test tools. Keeping these together permits atomic compatibility changes. No GUI-specific API is required yet; a future GUI can drive the CLI. `doctor --json` is the initial structured interface, schema version 1.
 

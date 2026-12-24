@@ -9,6 +9,7 @@ After upgrading the launcher, run `pbi-linux reinstall` to replace an earlier in
 The command asks before deleting profiles, sign-ins, settings and files stored inside them.
 The package manager only replaces the launcher. [Upgrade instructions](docs/releases/v0.1.0-22.md)
 
+- Show a desktop notice for newer recommended launcher releases. Opening a report starts a background check at most once every 24 hours.
 - Use `pbi-linux versions` to see the installed Desktop and the supported releases.
 - For first use, `pbi-linux install` replaces `setup`. `uninstall` now removes Desktop and its managed data after confirmation.
 - Removed the rollback command, snapshot bookkeeping, and migrations for earlier profiles and settings.
