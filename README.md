@@ -33,7 +33,7 @@ pbi-linux open ~/Documents/Sales.pbix
 | Update Linux compatibility fixes for my current Desktop | `pbi-linux update` |
 | Check why Desktop won't open | `pbi-linux doctor` |
 
-The default downloads automatically. All other listed versions require their Microsoft installer. Unlisted versions are unsupported.
+The default downloads automatically. All other listed versions require their Microsoft installer. Unlisted versions are unsupported. [Installation flow diagram](docs/user/install.md#how-installation-works-in-010-22)
 
 ## Reinstall or remove
 

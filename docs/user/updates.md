@@ -13,7 +13,7 @@ pbi-linux update
 pbi-linux doctor
 ```
 
-Your installed Desktop version stays selected. `update` refreshes the software that runs it on Linux. To reapply fixes using the runtime already on your computer, run `pbi-linux repair`.
+Your installed Desktop version stays selected. By default, `update` uses the runtime version and GitHub release URL shipped in your launcher package. It reuses a verified download when available and applies the compatibility fixes in place. The launcher package supplies the version list, so install a newer package to receive a newer list. To reapply fixes using the runtime already on your computer, run `pbi-linux repair`.
 
 ## Switch versions or start fresh
 
